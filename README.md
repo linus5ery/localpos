@@ -1,3 +1,3 @@
 # localpos
 
-One POS system, sync across PC, tablet and mobile with just network connection and without relying on database
+One POS system. Sync across PC, tablet and mobile with just a network connection and without relying on a database.
