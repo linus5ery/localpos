@@ -1,0 +1,1 @@
+import{S as e,_ as t,h as n,o as r}from"./index-BpJCSrqV.js";var i={};function a(r,i){return e(),t(`section`,null,[...i[0]||=[n(`h1`,null,`Sales`,-1),n(`p`,null,`Sales transactions will appear here.`,-1)]])}var o=r(i,[[`render`,a]]);export{o as default};
