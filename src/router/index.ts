@@ -24,6 +24,14 @@ const router = createRouter({
       path: '/admin',
       name: 'admin-auth',
       component: () => import('../views/AdminAuthView.vue'),
+      props: { mode: 'login' },
+      meta: { bare: true },
+    },
+    {
+      path: '/admin/setup',
+      name: 'admin-setup',
+      component: () => import('../views/AdminAuthView.vue'),
+      props: { mode: 'setup' },
       meta: { bare: true },
     },
     {
@@ -54,8 +62,8 @@ router.beforeEach((to) => {
   if (to.meta.requiresAuth && !session) {
     return { name: 'admin-auth', query: { redirect: to.fullPath } }
   }
-  // Already logged in: skip the login screen.
-  if (to.name === 'admin-auth' && session?.role === 'admin') {
+  // Already logged in: skip the login / setup screens.
+  if ((to.name === 'admin-auth' || to.name === 'admin-setup') && session?.role === 'admin') {
     return { name: 'dashboard' }
   }
 })
