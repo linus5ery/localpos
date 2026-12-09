@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- LocalPOS logo: network net on a light blue gradient tile -->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>LocalPOS</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e3f2ff"/>
+      <stop offset="1" stop-color="#8ccaf7"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <g transform="translate(256 256) scale(0.72) translate(-256 -256)"
+     fill="none" stroke="#1a1a1a" stroke-width="28" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 76.0 84.0 Q 126.0 256.0 60.0 428.0"/>
+    <path d="M 436.0 84.0 Q 386.0 256.0 452.0 428.0"/>
+    <path d="M 196.0 114.2 Q 237.3 256.0 190.7 397.8"/>
+    <path d="M 316.0 114.2 Q 274.7 256.0 321.3 397.8"/>
+    <path d="M 76.0 84.0 Q 256.0 152.0 436.0 84.0"/>
+    <path d="M 93.8 170.0 Q 256.0 204.0 418.2 170.0"/>
+    <path d="M 97.0 256.0 Q 256.0 256.0 415.0 256.0"/>
+    <path d="M 85.8 342.0 Q 256.0 308.0 426.2 342.0"/>
+    <path d="M 60.0 428.0 Q 256.0 360.0 452.0 428.0"/>
+  </g>
+</svg>

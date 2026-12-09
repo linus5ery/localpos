@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Placeholder logo: replace src/assets/logo-placeholder.svg with the real logo later.
-import logoUrl from '@/assets/logo-placeholder.svg'
+// The logo lives in public/ so the favicon and the app share one file.
+const logoUrl = `${import.meta.env.BASE_URL}logo.svg`
 
 withDefaults(defineProps<{ size?: number }>(), { size: 140 })
 </script>
