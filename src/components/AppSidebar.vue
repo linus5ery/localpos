@@ -1,0 +1,72 @@
+<script setup lang="ts">
+import { RouterLink } from 'vue-router'
+
+defineProps<{ open: boolean }>()
+defineEmits<{ navigate: [] }>()
+
+const links = [
+  { to: '/dashboard', label: 'Dashboard' },
+  { to: '/sales', label: 'Sales' },
+]
+</script>
+
+<template>
+  <aside id="app-sidebar" class="sidebar" :class="{ 'is-open': open }" :aria-hidden="!open">
+    <nav>
+      <RouterLink
+        v-for="link in links"
+        :key="link.to"
+        :to="link.to"
+        class="nav-link"
+        :tabindex="open ? 0 : -1"
+        @click="$emit('navigate')"
+      >
+        {{ link.label }}
+      </RouterLink>
+    </nav>
+  </aside>
+</template>
+
+<style scoped>
+.sidebar {
+  position: fixed;
+  top: var(--navbar-height);
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  width: var(--sidebar-width);
+  padding: 12px;
+  background: var(--color-surface);
+  border-right: 1px solid var(--color-border);
+  overflow-y: auto;
+  transform: translateX(-100%);
+  transition: transform 0.25s ease;
+}
+
+.sidebar.is-open {
+  transform: translateX(0);
+}
+
+nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nav-link {
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.nav-link:hover {
+  background: var(--color-bg);
+}
+
+.nav-link.router-link-exact-active {
+  background: #e8efff;
+  color: var(--color-primary);
+  font-weight: 600;
+}
+</style>

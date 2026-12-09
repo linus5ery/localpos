@@ -1,0 +1,72 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import { RouterView, useRoute, useRouter } from 'vue-router'
+import AppNavbar from './components/AppNavbar.vue'
+import AppSidebar from './components/AppSidebar.vue'
+import { endSession } from './services/auth'
+
+const route = useRoute()
+const router = useRouter()
+const sidebarOpen = ref(false)
+
+const isSmallScreen = () => window.matchMedia('(max-width: 768px)').matches
+
+// On small screens the sidebar overlays the page, so close it after picking a page.
+function onNavigate() {
+  if (isSmallScreen()) sidebarOpen.value = false
+}
+
+function logout() {
+  endSession()
+  sidebarOpen.value = false
+  router.replace('/')
+}
+</script>
+
+<template>
+  <!-- Welcome / login / scan screens: no navbar or sidebar. -->
+  <RouterView v-if="route.meta.bare" />
+
+  <template v-else>
+    <AppNavbar
+      :sidebar-open="sidebarOpen"
+      @toggle="sidebarOpen = !sidebarOpen"
+      @logout="logout"
+    />
+    <AppSidebar :open="sidebarOpen" @navigate="onNavigate" />
+    <div v-if="sidebarOpen" class="backdrop" @click="sidebarOpen = false"></div>
+
+    <main class="content" :class="{ 'sidebar-open': sidebarOpen }">
+      <RouterView />
+    </main>
+  </template>
+</template>
+
+<style scoped>
+.content {
+  padding: calc(var(--navbar-height) + 24px) 24px 24px;
+  transition: margin-left 0.25s ease;
+}
+
+.backdrop {
+  display: none;
+}
+
+/* Desktop: sidebar pushes the content over. */
+@media (min-width: 769px) {
+  .content.sidebar-open {
+    margin-left: var(--sidebar-width);
+  }
+}
+
+/* Mobile: sidebar overlays the content with a dimmed backdrop. */
+@media (max-width: 768px) {
+  .backdrop {
+    display: block;
+    position: fixed;
+    inset: var(--navbar-height) 0 0 0;
+    z-index: 10;
+    background: rgb(0 0 0 / 0.3);
+  }
+}
+</style>
