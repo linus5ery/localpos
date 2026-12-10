@@ -41,6 +41,12 @@ const router = createRouter({
       meta: { bare: true },
     },
     {
+      path: '/instructions',
+      name: 'instructions',
+      component: () => import('../views/InstructionsView.vue'),
+      meta: { bare: true },
+    },
+    {
       path: '/dashboard',
       name: 'dashboard',
       component: () => import('../views/DashboardView.vue'),
