@@ -1,7 +1,45 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import AppLogo from '@/components/AppLogo.vue'
+import { startSession } from '@/services/auth'
+import { verifyStaff } from '@/services/setup'
+import { isActiveWebSession } from '@/services/webSession'
+
+// Set when opened from the staff QR (/session/<uuid>/staff).
+const props = defineProps<{ sessionId?: string }>()
+const sessionValid = !props.sessionId || isActiveWebSession(props.sessionId)
+
+const router = useRouter()
+
+// Username + password login, as an alternative to scanning the QR code.
+const username = ref('')
+const password = ref('')
+const loginError = ref('')
+const loggingIn = ref(false)
+
+async function onLogin() {
+  loginError.value = ''
+  if (!username.value.trim() || !password.value) {
+    loginError.value = 'Please enter your username and password.'
+    return
+  }
+
+  loggingIn.value = true
+  try {
+    const staff = await verifyStaff(username.value, password.value)
+    if (!staff) {
+      loginError.value = 'Incorrect username or password.'
+      password.value = ''
+      return
+    }
+    stopCamera()
+    startSession({ role: 'staff', username: staff.username })
+    router.replace({ name: 'sales' })
+  } finally {
+    loggingIn.value = false
+  }
+}
 
 type CameraState = 'idle' | 'requesting' | 'active' | 'denied' | 'unavailable' | 'error'
 
@@ -52,6 +90,15 @@ onBeforeUnmount(stopCamera)
   <main class="center-screen">
     <AppLogo :size="96" />
 
+    <section v-if="!sessionValid" class="card">
+      <h1>Session not available</h1>
+      <p class="subtitle">
+        This staff QR code has expired or belongs to another device. Ask your admin for the
+        current QR code.
+      </p>
+    </section>
+
+    <template v-else>
     <section class="card scan-card">
       <h1>Staff login</h1>
       <p class="subtitle">Scan your staff QR code to log in.</p>
@@ -98,11 +145,44 @@ onBeforeUnmount(stopCamera)
       </button>
     </section>
 
+    <form class="card" novalidate @submit.prevent="onLogin">
+      <h2>Or log in with username</h2>
+
+      <p v-if="loginError" class="form-error" role="alert">{{ loginError }}</p>
+
+      <div class="field">
+        <label for="staff-username">Username</label>
+        <input
+          id="staff-username"
+          v-model="username"
+          type="text"
+          autocomplete="username"
+          autocapitalize="none"
+          spellcheck="false"
+        />
+      </div>
+
+      <div class="field">
+        <label for="staff-password">Password</label>
+        <input id="staff-password" v-model="password" type="password" autocomplete="current-password" />
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block" :disabled="loggingIn">
+        {{ loggingIn ? 'Logging in…' : 'Login' }}
+      </button>
+    </form>
+    </template>
+
     <RouterLink to="/" class="btn btn-link">← Back</RouterLink>
   </main>
 </template>
 
 <style scoped>
+.card h2 {
+  font-size: 1.1rem;
+  margin-bottom: 16px;
+}
+
 .viewfinder {
   position: relative;
   aspect-ratio: 1;

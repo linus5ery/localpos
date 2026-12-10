@@ -2,9 +2,14 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import AppLogo from '@/components/AppLogo.vue'
-import { createAdminAccount, hasAdminAccount, startSession, verifyAdmin } from '@/services/auth'
-
-const MIN_PASSWORD_LENGTH = 6
+import {
+  createAdminAccount,
+  hasAdminAccount,
+  MIN_PASSWORD_LENGTH,
+  startSession,
+  verifyAdmin,
+} from '@/services/auth'
+import { startWebSession } from '@/services/webSession'
 
 // 'login' at /admin (default), 'setup' at /admin/setup ("First time user" link).
 const props = defineProps<{ mode: 'login' | 'setup' }>()
@@ -72,8 +77,17 @@ async function onSubmit() {
     }
 
     startSession({ role: 'admin', username: username.value.trim() })
-    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/dashboard'
-    router.replace(redirect)
+
+    if (isSetup.value) {
+      // First time: there are no QR codes yet, so just start a new web session.
+      startWebSession()
+      const redirect =
+        typeof route.query.redirect === 'string' ? route.query.redirect : '/dashboard'
+      router.replace(redirect)
+    } else {
+      // Later logins: ask for the session key to keep the QR codes already shared.
+      router.replace({ name: 'admin-session-key', query: route.query })
+    }
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'Something went wrong. Please try again.'
   } finally {

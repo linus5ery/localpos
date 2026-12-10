@@ -25,6 +25,8 @@ function scrollToTop() {
         <RouterLink to="/staff" class="btn btn-outline">Staff</RouterLink>
       </div>
 
+      <p class="staff-hint">Staff: scan the staff QR code from your admin to get started.</p>
+
       <RouterLink to="/instructions" class="btn btn-link instructions-link">Instructions</RouterLink>
 
       <button type="button" class="scroll-hint" @click="scrollToTips">
@@ -80,6 +82,14 @@ function scrollToTop() {
 </template>
 
 <style scoped>
+.staff-hint {
+  max-width: 320px;
+  margin-top: -8px;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--color-muted);
+}
+
 /* Each screen is exactly one viewport tall (svh: excludes mobile browser bars). */
 .hero,
 .tips {

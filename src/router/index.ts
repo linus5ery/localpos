@@ -8,6 +8,8 @@ declare module 'vue-router' {
     bare?: boolean
     /** Needs a logged-in session. */
     requiresAuth?: boolean
+    /** Needs a logged-in admin (not staff). */
+    requiresAdmin?: boolean
   }
 }
 
@@ -35,6 +37,13 @@ const router = createRouter({
       meta: { bare: true },
     },
     {
+      // After each admin login except the first: paste the QR session key.
+      path: '/admin/session-key',
+      name: 'admin-session-key',
+      component: () => import('../views/SessionKeyView.vue'),
+      meta: { bare: true, requiresAdmin: true },
+    },
+    {
       path: '/staff',
       name: 'staff-scan',
       component: () => import('../views/StaffScanView.vue'),
@@ -58,6 +67,34 @@ const router = createRouter({
       component: () => import('../views/SalesView.vue'),
       meta: { requiresAuth: true },
     },
+    {
+      path: '/setup',
+      name: 'setup',
+      component: () => import('../views/SetupView.vue'),
+      meta: { requiresAuth: true, requiresAdmin: true },
+    },
+    {
+      path: '/qr',
+      name: 'qr',
+      component: () => import('../views/QrView.vue'),
+      meta: { requiresAuth: true, requiresAdmin: true },
+    },
+    {
+      // Staff QR link: /session/<uuid>/staff
+      path: '/session/:sessionId/staff',
+      name: 'session-staff',
+      component: () => import('../views/StaffScanView.vue'),
+      props: true,
+      meta: { bare: true },
+    },
+    {
+      // Customer QR link: /session/<uuid>/customer
+      path: '/session/:sessionId/customer',
+      name: 'session-customer',
+      component: () => import('../views/CustomerOrderView.vue'),
+      props: true,
+      meta: { bare: true },
+    },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })
@@ -65,12 +102,18 @@ const router = createRouter({
 router.beforeEach((to) => {
   const session = getSession()
 
-  if (to.meta.requiresAuth && !session) {
+  const allowed = to.meta.requiresAdmin
+    ? session?.role === 'admin'
+    : !to.meta.requiresAuth || session !== null
+  if (!allowed) {
     return { name: 'admin-auth', query: { redirect: to.fullPath } }
   }
   // Already logged in: skip the login / setup screens.
   if ((to.name === 'admin-auth' || to.name === 'admin-setup') && session?.role === 'admin') {
     return { name: 'dashboard' }
+  }
+  if ((to.name === 'staff-scan' || to.name === 'session-staff') && session?.role === 'staff') {
+    return { name: 'sales' }
   }
 })
 

@@ -1,13 +1,28 @@
 <script setup lang="ts">
-import { RouterLink } from 'vue-router'
+import { computed } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
+import { getSession } from '@/services/auth'
 
 defineProps<{ open: boolean }>()
 defineEmits<{ navigate: [] }>()
 
-const links = [
-  { to: '/dashboard', label: 'Dashboard' },
-  { to: '/sales', label: 'Sales' },
-]
+const route = useRoute()
+
+// Setup is admin-only, so staff don't see it. Re-read the session on each page change.
+const links = computed(() => {
+  void route.fullPath
+  const isAdmin = getSession()?.role === 'admin'
+  return [
+    { to: '/dashboard', label: 'Dashboard' },
+    { to: '/sales', label: 'Sales' },
+    ...(isAdmin
+      ? [
+          { to: '/setup', label: 'Setup' },
+          { to: '/qr', label: 'QR' },
+        ]
+      : []),
+  ]
+})
 </script>
 
 <template>
