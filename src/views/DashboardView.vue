@@ -1,11 +1,17 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import InstallTips from '@/components/InstallTips.vue'
+import ScrollHint from '@/components/ScrollHint.vue'
 import { setup } from '@/services/setup'
 import { webSession } from '@/services/webSession'
+
+const tips = ref<InstanceType<typeof InstallTips> | null>(null)
 </script>
 
 <template>
-  <section>
+  <!-- Screen 1: dashboard, with "Scroll down for tips" at the bottom. -->
+  <section class="dash-screen">
     <h1>Dashboard</h1>
     <p>Welcome to LocalPOS.</p>
 
@@ -34,10 +40,32 @@ import { webSession } from '@/services/webSession'
       <RouterLink :to="{ name: 'setup' }" class="btn btn-outline">Setup</RouterLink>
       <RouterLink :to="{ name: 'qr' }" class="btn btn-outline">QR</RouterLink>
     </div>
+
+    <ScrollHint direction="down" label="Scroll down for tips" @click="tips?.show()" />
   </section>
+
+  <!-- Screen 2: install tips, with "Back to top". -->
+  <InstallTips ref="tips" class="dash-tips" />
 </template>
 
 <style scoped>
+/* Fills the screen below the navbar (.content adds 24px padding above and below),
+   leaving room at the bottom for the scroll hint. */
+.dash-screen {
+  position: relative;
+  min-height: calc(100vh - var(--navbar-height) - 48px);
+  min-height: calc(100svh - var(--navbar-height) - 48px);
+  padding-bottom: 80px;
+}
+
+/* Full width of the content area, one screen tall below the navbar. */
+.dash-tips {
+  --tips-screen-height: calc(100svh - var(--navbar-height));
+  margin: 24px -24px -24px;
+  /* Scroll it in under the fixed navbar, not behind it. */
+  scroll-margin-top: var(--navbar-height);
+}
+
 .setup-banner {
   display: flex;
   flex-wrap: wrap;
