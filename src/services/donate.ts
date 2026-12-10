@@ -8,10 +8,6 @@
 // A link without {amount} (e.g. a Stripe "customer chooses what to pay" link) opens as is,
 // and the donor enters the amount again there.
 
-import { reactive } from 'vue'
-
-const DISMISSED_KEY = 'localpos.donateDismissed'
-
 export const DONATE_PRESETS = [1, 2, 3, 5, 10, 20] as const
 export const MIN_DONATION = 1
 export const MAX_DONATION = 10_000
@@ -20,16 +16,6 @@ const donateUrlTemplate = import.meta.env.VITE_DONATE_URL?.trim() ?? ''
 
 /** Whether a payment page has been configured. */
 export const isDonateConfigured = donateUrlTemplate !== ''
-
-/** Shared, reactive: the dashboard box hides as soon as it is closed. */
-export const donate = reactive({
-  dismissed: localStorage.getItem(DISMISSED_KEY) === 'true',
-})
-
-export function dismissDonateBox(): void {
-  donate.dismissed = true
-  localStorage.setItem(DISMISSED_KEY, 'true')
-}
 
 /** Checks a typed US dollar amount. Returns an error message, or '' when it is fine. */
 export function validateDonationAmount(text: string): string {

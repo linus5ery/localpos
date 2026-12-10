@@ -1,88 +1,75 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
-import { MIN_PASSWORD_LENGTH } from '@/services/auth'
-import {
-  addProduct,
-  addStaff,
-  finishSetup,
-  isStaffUsernameTaken,
-  removeProduct,
-  removeStaff,
-  setup,
-} from '@/services/setup'
+import { onBeforeRouteLeave, useRouter } from 'vue-router'
+import { saveSetup, setup, type Product, type StaffAccount } from '@/services/setup'
+import StaffView from './setup/StaffView.vue'
+import ProductView from './setup/ProductView.vue'
 
 const router = useRouter()
 
-// Staff form
-const staffName = ref('')
-const staffUsername = ref('')
-const staffPassword = ref('')
-const staffConfirmPassword = ref('')
-const staffError = ref('')
-const addingStaff = ref(false)
+type Tab = 'staff' | 'product'
+const tabs: { id: Tab; label: string }[] = [
+  { id: 'staff', label: 'Staff' },
+  { id: 'product', label: 'Product' },
+]
+const activeTab = ref<Tab>('staff')
 
-function validateStaff(): string {
-  if (!staffName.value.trim()) return 'Please enter a staff name.'
-  const username = staffUsername.value.trim()
-  if (!username) return 'Please enter a username.'
-  if (/\s/.test(username)) return 'Username cannot contain spaces.'
-  if (isStaffUsernameTaken(username)) return 'That username is already taken.'
-  if (staffPassword.value.length < MIN_PASSWORD_LENGTH)
-    return `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`
-  if (staffPassword.value !== staffConfirmPassword.value) return 'Passwords do not match.'
-  return ''
-}
+// Edits stay on this page (across both tabs) until Save is pressed.
+const staff = ref<StaffAccount[]>(setup.staff.map((s) => ({ ...s })))
+const products = ref<Product[]>(setup.products.map((p) => ({ ...p })))
 
-async function onAddStaff() {
-  staffError.value = validateStaff()
-  if (staffError.value) return
+const snapshot = () => JSON.stringify([staff.value, products.value])
+const savedSnapshot = ref(snapshot())
+const isDirty = computed(() => snapshot() !== savedSnapshot.value)
 
-  addingStaff.value = true
-  try {
-    await addStaff(staffName.value, staffUsername.value, staffPassword.value)
-    staffName.value = ''
-    staffUsername.value = ''
-    staffPassword.value = ''
-    staffConfirmPassword.value = ''
-  } catch (e) {
-    staffError.value = e instanceof Error ? e.message : 'Could not add staff. Please try again.'
-  } finally {
-    addingStaff.value = false
-  }
-}
-
-// Product form
-const productName = ref('')
-const productPrice = ref<number | ''>('')
-const productError = ref('')
-
-function onAddProduct() {
-  productError.value = ''
-  const name = productName.value.trim()
-  const price = productPrice.value
-  if (!name) {
-    productError.value = 'Please enter a product name.'
-    return
-  }
-  if (price === '' || !Number.isFinite(price) || price < 0) {
-    productError.value = 'Please enter a price of 0 or more.'
-    return
-  }
-  addProduct(name, Math.round(price * 100) / 100)
-  productName.value = ''
-  productPrice.value = ''
-}
-
-const formatPrice = (price: number) => price.toFixed(2)
+const savedMessage = ref('')
 
 // First-time setup needs at least one staff member and one product.
-const canFinish = computed(() => setup.staff.length > 0 && setup.products.length > 0)
+const missing = computed(() => {
+  if (setup.isSetupBefore) return ''
+  if (!staff.value.length && !products.value.length) return 'Add at least one staff member and one product.'
+  if (!staff.value.length) return 'Add at least one staff member.'
+  if (!products.value.length) return 'Add at least one product.'
+  return ''
+})
+const canSave = computed(() => !missing.value && (isDirty.value || !setup.isSetupBefore))
 
-function onFinish() {
-  finishSetup()
-  router.push({ name: 'dashboard' })
+function edited() {
+  savedMessage.value = ''
 }
+
+function addStaff(account: StaffAccount) {
+  staff.value.push(account)
+  edited()
+}
+function removeStaff(id: string) {
+  staff.value = staff.value.filter((s) => s.id !== id)
+  edited()
+}
+function addProduct(product: Product) {
+  products.value.push(product)
+  edited()
+}
+function removeProduct(id: string) {
+  products.value = products.value.filter((p) => p.id !== id)
+  edited()
+}
+
+function onSave() {
+  if (!canSave.value) return
+  const firstTime = !setup.isSetupBefore
+  saveSetup(staff.value, products.value)
+  savedSnapshot.value = snapshot()
+  if (firstTime) {
+    router.push({ name: 'dashboard' })
+  } else {
+    savedMessage.value = 'Saved.'
+  }
+}
+
+onBeforeRouteLeave(() => {
+  if (isDirty.value && !confirm('You have unsaved changes. Leave without saving?')) return false
+})
 </script>
 
 <template>
@@ -92,121 +79,56 @@ function onFinish() {
       <p class="muted">
         {{
           setup.isSetupBefore
-            ? 'Manage staff accounts and products. Changes are saved straight away.'
-            : 'Add your staff and products to get your shop ready.'
+            ? 'Manage staff accounts and products, then press Save.'
+            : 'Add your staff and products to get your shop ready, then press Save.'
         }}
       </p>
     </header>
 
-    <div class="panels">
-      <!-- Staff accounts -->
-      <section class="card panel">
-        <h2>Staff accounts</h2>
-        <form class="add-form" novalidate @submit.prevent="onAddStaff">
-          <p v-if="staffError" class="form-error" role="alert">{{ staffError }}</p>
-          <div class="field">
-            <label for="staff-name">Name</label>
-            <input id="staff-name" v-model="staffName" type="text" autocomplete="off" />
-          </div>
-          <div class="field">
-            <label for="staff-username">Username</label>
-            <input
-              id="staff-username"
-              v-model="staffUsername"
-              type="text"
-              autocomplete="off"
-              autocapitalize="none"
-              spellcheck="false"
-            />
-          </div>
-          <div class="field">
-            <label for="staff-password">Password</label>
-            <input
-              id="staff-password"
-              v-model="staffPassword"
-              type="password"
-              autocomplete="new-password"
-            />
-          </div>
-          <div class="field">
-            <label for="staff-confirm-password">Confirm password</label>
-            <input
-              id="staff-confirm-password"
-              v-model="staffConfirmPassword"
-              type="password"
-              autocomplete="new-password"
-            />
-          </div>
-          <button type="submit" class="btn btn-outline btn-block" :disabled="addingStaff">
-            {{ addingStaff ? 'Adding…' : 'Add staff' }}
-          </button>
-        </form>
-
-        <ul v-if="setup.staff.length" class="item-list">
-          <li v-for="staff in setup.staff" :key="staff.id">
-            <span class="item-name">
-              {{ staff.name }}
-              <span v-if="staff.username" class="item-sub">@{{ staff.username }}</span>
-              <span v-else class="item-sub warn">No login — remove and add again</span>
-            </span>
-            <button
-              type="button"
-              class="btn btn-link remove"
-              :aria-label="`Remove ${staff.name}`"
-              @click="removeStaff(staff.id)"
-            >
-              Remove
-            </button>
-          </li>
-        </ul>
-        <p v-else class="muted empty">No staff yet.</p>
-      </section>
-
-      <!-- Products -->
-      <section class="card panel">
-        <h2>Products</h2>
-        <form class="add-form" novalidate @submit.prevent="onAddProduct">
-          <p v-if="productError" class="form-error" role="alert">{{ productError }}</p>
-          <div class="field">
-            <label for="product-name">Name</label>
-            <input id="product-name" v-model="productName" type="text" autocomplete="off" />
-          </div>
-          <div class="field">
-            <label for="product-price">Price</label>
-            <input
-              id="product-price"
-              v-model.number="productPrice"
-              type="number"
-              inputmode="decimal"
-              min="0"
-              step="0.01"
-            />
-          </div>
-          <button type="submit" class="btn btn-outline btn-block">Add product</button>
-        </form>
-
-        <ul v-if="setup.products.length" class="item-list">
-          <li v-for="product in setup.products" :key="product.id">
-            <span class="item-name">{{ product.name }}</span>
-            <span class="item-price">{{ formatPrice(product.price) }}</span>
-            <button
-              type="button"
-              class="btn btn-link remove"
-              :aria-label="`Remove ${product.name}`"
-              @click="removeProduct(product.id)"
-            >
-              Remove
-            </button>
-          </li>
-        </ul>
-        <p v-else class="muted empty">No products yet.</p>
-      </section>
+    <div class="tabs" role="tablist" aria-label="Setup sections">
+      <button
+        v-for="tab in tabs"
+        :id="`setup-tab-${tab.id}`"
+        :key="tab.id"
+        type="button"
+        role="tab"
+        class="tab"
+        :class="{ 'is-active': activeTab === tab.id }"
+        :aria-selected="activeTab === tab.id"
+        :aria-controls="`setup-panel-${tab.id}`"
+        @click="activeTab = tab.id"
+      >
+        {{ tab.label }}
+        <span class="tab-count">{{ tab.id === 'staff' ? staff.length : products.length }}</span>
+      </button>
     </div>
 
-    <footer v-if="!setup.isSetupBefore" class="finish">
-      <p v-if="!canFinish" class="muted">Add at least one staff member and one product to finish.</p>
-      <button type="button" class="btn btn-primary" :disabled="!canFinish" @click="onFinish">
-        Finish setup
+    <!-- v-show keeps both tabs mounted, so half-typed forms survive switching tabs. -->
+    <div
+      v-show="activeTab === 'staff'"
+      id="setup-panel-staff"
+      role="tabpanel"
+      aria-labelledby="setup-tab-staff"
+      class="tab-panel"
+    >
+      <StaffView :staff="staff" @add="addStaff" @remove="removeStaff" />
+    </div>
+    <div
+      v-show="activeTab === 'product'"
+      id="setup-panel-product"
+      role="tabpanel"
+      aria-labelledby="setup-tab-product"
+      class="tab-panel"
+    >
+      <ProductView :products="products" @add="addProduct" @remove="removeProduct" />
+    </div>
+
+    <footer class="save-bar">
+      <p v-if="missing" class="muted">{{ missing }}</p>
+      <p v-else-if="savedMessage" class="saved" role="status">{{ savedMessage }}</p>
+      <p v-else-if="isDirty" class="muted">Unsaved changes</p>
+      <button type="button" class="btn btn-primary" :disabled="!canSave" @click="onSave">
+        Save
       </button>
     </footer>
   </section>
@@ -221,30 +143,75 @@ function onFinish() {
   color: var(--color-muted);
 }
 
-.panels {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 20px;
-  align-items: start;
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--color-border);
 }
 
-.panel {
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--color-text);
+}
+
+.tab.is-active {
+  border-bottom-color: var(--color-primary);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.tab-count {
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--color-border);
+  color: var(--color-text);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.tab.is-active .tab-count {
+  background: #e8efff;
+  color: var(--color-primary);
+}
+
+.tab-panel {
+  max-width: 560px;
+}
+
+:deep(.panel) {
   max-width: none;
 }
 
-.panel h2 {
+:deep(.panel h2) {
   font-size: 1.1rem;
   margin-bottom: 16px;
 }
 
-.item-list {
+:deep(.item-list) {
   list-style: none;
   margin: 20px 0 0;
   padding: 0;
   border-top: 1px solid var(--color-border);
 }
 
-.item-list li {
+:deep(.item-list li) {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -252,44 +219,59 @@ function onFinish() {
   border-bottom: 1px solid var(--color-border);
 }
 
-.item-name {
+:deep(.item-name) {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.item-sub {
+:deep(.item-sub) {
   display: block;
   font-size: 0.85rem;
   color: var(--color-muted);
 }
 
-.item-sub.warn {
+:deep(.item-sub.warn) {
   color: #b42318;
 }
 
-.item-price {
+:deep(.item-price) {
   font-variant-numeric: tabular-nums;
 }
 
-.remove {
+:deep(.remove) {
   color: #b42318;
 }
 
-.remove:hover {
+:deep(.remove:hover) {
   color: #8a1a12;
 }
 
-.empty {
+:deep(.muted) {
+  color: var(--color-muted);
+}
+
+:deep(.empty) {
   margin-top: 16px;
 }
 
-.finish {
+/* Stays at the bottom right while the page scrolls. */
+.save-bar {
+  position: sticky;
+  bottom: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 12px;
-  margin-top: 24px;
+  margin: 24px -24px -24px;
+  padding: 12px 24px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.saved {
+  color: #1a7f37;
+  font-weight: 500;
 }
 </style>

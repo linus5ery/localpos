@@ -5,9 +5,11 @@ import InstallTips from '@/components/InstallTips.vue'
 import ScrollHint from '@/components/ScrollHint.vue'
 import { setup } from '@/services/setup'
 import { webSession } from '@/services/webSession'
-import { donate, dismissDonateBox } from '@/services/donate'
 
 const tips = ref<InstanceType<typeof InstallTips> | null>(null)
+
+// Not saved anywhere: the donate box shows again each time the dashboard opens.
+const donateClosed = ref(false)
 </script>
 
 <template>
@@ -42,13 +44,13 @@ const tips = ref<InstanceType<typeof InstallTips> | null>(null)
       <RouterLink :to="{ name: 'qr' }" class="btn btn-outline">QR</RouterLink>
     </div>
 
-    <!-- Donate box; closing it hides it for good in this browser (Donate stays in the sidebar). -->
-    <div v-if="!donate.dismissed" class="setup-banner donate-banner">
+    <!-- Donate box; closing it hides it until the dashboard is opened again. -->
+    <div v-if="!donateClosed" class="setup-banner donate-banner">
       <button
         type="button"
         class="donate-close"
         aria-label="Close donate message"
-        @click="dismissDonateBox"
+        @click="donateClosed = true"
       >
         &times;
       </button>

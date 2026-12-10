@@ -47,24 +47,25 @@ function save(): void {
 
 const newId = () => crypto.randomUUID()
 
-const normalizeUsername = (username: string) => username.trim().toLowerCase()
+export const normalizeUsername = (username: string) => username.trim().toLowerCase()
 
-export function isStaffUsernameTaken(username: string): boolean {
-  const wanted = normalizeUsername(username)
-  return setup.staff.some((s) => s.username === wanted)
-}
-
-export async function addStaff(name: string, username: string, password: string): Promise<void> {
-  const passwordHash = await createPasswordHash(password)
-  // Checked after the (slow) hashing so two quick submits can't both get through.
-  if (isStaffUsernameTaken(username)) throw new Error('That username is already taken.')
-  setup.staff.push({
+/** Builds a staff account (password hashed). Not saved until saveSetup(). */
+export async function createStaffAccount(
+  name: string,
+  username: string,
+  password: string,
+): Promise<StaffAccount> {
+  return {
     id: newId(),
     name: name.trim(),
     username: normalizeUsername(username),
-    ...passwordHash,
-  })
-  save()
+    ...(await createPasswordHash(password)),
+  }
+}
+
+/** Builds a product, price rounded to cents. Not saved until saveSetup(). */
+export function createProduct(name: string, price: number): Product {
+  return { id: newId(), name: name.trim(), price: Math.round(price * 100) / 100 }
 }
 
 /** Returns the staff account if the username and password match. */
@@ -75,22 +76,10 @@ export async function verifyStaff(username: string, password: string): Promise<S
   return staff
 }
 
-export function removeStaff(id: string): void {
-  setup.staff = setup.staff.filter((s) => s.id !== id)
-  save()
-}
-
-export function addProduct(name: string, price: number): void {
-  setup.products.push({ id: newId(), name: name.trim(), price })
-  save()
-}
-
-export function removeProduct(id: string): void {
-  setup.products = setup.products.filter((p) => p.id !== id)
-  save()
-}
-
-export function finishSetup(): void {
+/** Saves the staff and products edited on the Setup page, and marks setup as done. */
+export function saveSetup(staff: StaffAccount[], products: Product[]): void {
+  setup.staff = staff.map((s) => ({ ...s }))
+  setup.products = products.map((p) => ({ ...p }))
   setup.isSetupBefore = true
   save()
 }
