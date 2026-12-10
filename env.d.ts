@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-  /** Hosted payment page for donations; {amount} is replaced with the US dollar amount. */
+  /** Hosted payment page for donations; {amount} becomes the US dollar amount, {cents} the amount in cents. */
   readonly VITE_DONATE_URL?: string
 }
 

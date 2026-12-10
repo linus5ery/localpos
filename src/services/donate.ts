@@ -1,7 +1,8 @@
 // Donations, paid on a hosted payment page: LocalPOS has no backend to take payments itself.
 //
 // Set VITE_DONATE_URL (in .env) to the payment page. Put {amount} where the US dollar
-// amount goes, for example:
+// amount goes, or {cents} for the amount in cents, for example:
+//   VITE_DONATE_URL=https://donate.stripe.com/xxxx?prefilled_amount={cents}
 //   VITE_DONATE_URL=https://www.paypal.com/paypalme/yourname/{amount}USD
 //   VITE_DONATE_URL=https://www.paypal.com/donate?business=you@example.com&currency_code=USD&amount={amount}
 // A link without {amount} (e.g. a Stripe "customer chooses what to pay" link) opens as is,
@@ -46,5 +47,9 @@ export function donateUrl(amount: number): string | null {
   if (!isDonateConfigured) return null
   // Whole dollars as "5", cents as "7.50".
   const formatted = Number.isInteger(amount) ? String(amount) : amount.toFixed(2)
-  return donateUrlTemplate.replaceAll('{amount}', encodeURIComponent(formatted))
+  // Stripe's prefilled_amount wants the smallest currency unit: $20 → 2000.
+  const cents = String(Math.round(amount * 100))
+  return donateUrlTemplate
+    .replaceAll('{amount}', encodeURIComponent(formatted))
+    .replaceAll('{cents}', cents)
 }
