@@ -68,6 +68,12 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/donate',
+      name: 'donate',
+      component: () => import('../views/DonateView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/setup',
       name: 'setup',
       component: () => import('../views/SetupView.vue'),

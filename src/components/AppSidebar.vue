@@ -21,6 +21,7 @@ const links = computed(() => {
           { to: '/qr', label: 'QR' },
         ]
       : []),
+    { to: '/donate', label: 'Donate' },
   ]
 })
 </script>

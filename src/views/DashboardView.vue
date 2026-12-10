@@ -5,6 +5,7 @@ import InstallTips from '@/components/InstallTips.vue'
 import ScrollHint from '@/components/ScrollHint.vue'
 import { setup } from '@/services/setup'
 import { webSession } from '@/services/webSession'
+import { donate, dismissDonateBox } from '@/services/donate'
 
 const tips = ref<InstanceType<typeof InstallTips> | null>(null)
 </script>
@@ -39,6 +40,23 @@ const tips = ref<InstanceType<typeof InstallTips> | null>(null)
     <div v-if="setup.isSetupBefore" class="actions">
       <RouterLink :to="{ name: 'setup' }" class="btn btn-outline">Setup</RouterLink>
       <RouterLink :to="{ name: 'qr' }" class="btn btn-outline">QR</RouterLink>
+    </div>
+
+    <!-- Donate box; closing it hides it for good in this browser (Donate stays in the sidebar). -->
+    <div v-if="!donate.dismissed" class="setup-banner donate-banner">
+      <button
+        type="button"
+        class="donate-close"
+        aria-label="Close donate message"
+        @click="dismissDonateBox"
+      >
+        &times;
+      </button>
+      <div>
+        <h2>Support LocalPOS</h2>
+        <p>LocalPOS is free. If it helps your shop, you can chip in to keep it going.</p>
+      </div>
+      <RouterLink :to="{ name: 'donate' }" class="btn btn-primary">Donate</RouterLink>
     </div>
 
     <ScrollHint direction="down" label="Scroll down for tips" @click="tips?.show()" />
@@ -86,6 +104,33 @@ const tips = ref<InstanceType<typeof InstallTips> | null>(null)
 
 .setup-banner p {
   color: var(--color-muted);
+}
+
+.donate-banner {
+  position: relative;
+  padding-right: 48px;
+  border-color: #f5d48a;
+  background: #fff7e0;
+}
+
+.donate-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--color-muted);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.donate-close:hover {
+  background: rgb(0 0 0 / 0.06);
+  color: var(--color-text);
 }
 
 .actions {
