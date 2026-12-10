@@ -1,6 +1,8 @@
 <script setup lang="ts">
 defineProps<{ sidebarOpen: boolean }>()
 defineEmits<{ toggle: []; logout: [] }>()
+
+const logoUrl = `${import.meta.env.BASE_URL}logo.svg`
 </script>
 
 <template>
@@ -19,7 +21,11 @@ defineEmits<{ toggle: []; logout: [] }>()
       <span></span>
     </button>
 
-    <span class="brand">LocalPOS</span>
+    <span class="brand">
+      <!-- Decorative: the text beside it already says LocalPOS. -->
+      <img :src="logoUrl" alt="" width="32" height="32" class="brand-logo" />
+      LocalPOS
+    </span>
 
     <button type="button" class="btn btn-outline logout" @click="$emit('logout')">Logout</button>
   </header>
@@ -46,8 +52,16 @@ defineEmits<{ toggle: []; logout: [] }>()
 }
 
 .brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-weight: 600;
   font-size: 1.1rem;
+}
+
+.brand-logo {
+  flex-shrink: 0;
+  border-radius: 8px;
 }
 
 .hamburger {
