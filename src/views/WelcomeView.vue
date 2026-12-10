@@ -8,6 +8,10 @@ const tips = ref<HTMLElement | null>(null)
 function scrollToTips() {
   tips.value?.scrollIntoView({ behavior: 'smooth' })
 }
+
+function scrollToTop() {
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
 </script>
 
 <template>
@@ -40,6 +44,20 @@ function scrollToTips() {
 
     <!-- Screen 2: install tips. -->
     <section ref="tips" class="tips" aria-labelledby="tips-title">
+      <button type="button" class="scroll-hint scroll-hint-top" @click="scrollToTop">
+        <svg class="scroll-arrow" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+          <path
+            d="M12 20V5m0 0-6 6m6-6 6 6"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <span>Back to top</span>
+      </button>
+
       <figure class="phone">
         <!-- TODO: replace with an Android "Add to Home screen" screenshot (<img>). -->
         <div class="phone-screen" role="img" aria-label="Android screenshot placeholder">
@@ -119,6 +137,11 @@ function scrollToTips() {
   cursor: pointer;
 }
 
+.scroll-hint-top {
+  top: 16px;
+  bottom: auto;
+}
+
 .scroll-hint:hover {
   color: var(--color-text);
 }
@@ -147,11 +170,13 @@ function scrollToTips() {
 /* ---------- Tips screen ---------- */
 
 .tips {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 32px;
-  padding: 24px;
+  /* Top padding leaves room for "Back to top". */
+  padding: 72px 24px 24px;
   background: var(--color-surface);
 }
 
@@ -201,8 +226,8 @@ function scrollToTips() {
   }
 
   .phone-screen {
-    /* Two phones + their labels + the text share one screen height. */
-    height: calc((100svh - 210px) / 2);
+    /* Two phones + their labels + the text + "Back to top" share one screen height. */
+    height: calc((100svh - 260px) / 2);
     border-width: 4px;
     border-radius: 18px;
   }
