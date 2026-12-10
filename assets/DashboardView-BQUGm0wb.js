@@ -1,0 +1,1 @@
+import{_ as e,h as t,o as n,w as r}from"./index-BDzZlQjQ.js";var i={};function a(n,i){return r(),e(`section`,null,[...i[0]||=[t(`h1`,null,`Dashboard`,-1),t(`p`,null,`Welcome to LocalPOS.`,-1)]])}var o=n(i,[[`render`,a]]);export{o as default};

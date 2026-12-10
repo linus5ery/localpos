@@ -1,1 +1,0 @@
-import{S as e,_ as t,h as n,o as r}from"./index-BCNUd3bu.js";var i={};function a(r,i){return e(),t(`section`,null,[...i[0]||=[n(`h1`,null,`Dashboard`,-1),n(`p`,null,`Welcome to LocalPOS.`,-1)]])}var o=r(i,[[`render`,a]]);export{o as default};
