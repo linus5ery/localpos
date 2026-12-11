@@ -1,47 +1,57 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import creatorLogo from '@/assets/about/creator-logo.png'
 import AppLogo from '@/components/AppLogo.vue'
 import ScrollHint from '@/components/ScrollHint.vue'
 import WaterRipple from '@/components/WaterRipple.vue'
 
 const features = ref<HTMLElement | null>(null)
 const demo = ref<HTMLElement | null>(null)
+const stepsSection = ref<HTMLElement | null>(null)
+const featureGrid = ref<HTMLElement | null>(null)
+const stepList = ref<HTMLElement | null>(null)
 
 function scrollToFeatures() {
   features.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
-// ---------- Feature card ripples ----------
-// Each time the user scrolls down to the cards, a ripple runs across them once,
-// card 1 -> 2 -> 3, the whole sweep taking about 3 seconds.
+// ---------- Card ripples ----------
+// Each time the user scrolls down to a row of three cards (the features, then the steps),
+// a ripple runs across them once, card 1 -> 2 -> 3, the whole sweep taking about 3 seconds.
 // It re-arms when the cards drop out of view below the screen (the user went back up),
-// so scrolling back up from the demo onto the cards doesn't replay it.
+// so scrolling back up onto the cards from the next screen doesn't replay it.
 // Keep CARD_RIPPLE_STAGGER_S in step with the 1.8s animation in the CSS: 2 x 0.6 + 1.8 = 3s.
 const CARD_RIPPLE_STAGGER_S = 0.6
-const cardsRippling = ref(false)
-let cardsObserver: IntersectionObserver | null = null
+const featuresRippling = ref(false)
+const stepsRippling = ref(false)
+const rippleObservers: IntersectionObserver[] = []
 
-onMounted(() => {
-  const el = features.value
-  if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  cardsObserver = new IntersectionObserver(
+function rippleOnScrollDown(cards: HTMLElement | null, rippling: Ref<boolean>) {
+  if (!cards) return
+  const observer = new IntersectionObserver(
     ([entry]) => {
       if (!entry) return
       // Mostly on screen: play, so the user sees the whole sweep.
-      if (entry.intersectionRatio >= 0.6) cardsRippling.value = true
+      if (entry.intersectionRatio >= 0.6) rippling.value = true
       // Fully gone below the screen: reset so the next scroll down plays it again.
       else if (!entry.isIntersecting && entry.boundingClientRect.top > 0) {
-        cardsRippling.value = false
+        rippling.value = false
       }
     },
     { threshold: [0, 0.6] },
   )
-  const grid = el.querySelector('.feature-grid')
-  if (grid) cardsObserver.observe(grid)
+  observer.observe(cards)
+  rippleObservers.push(observer)
+}
+
+onMounted(() => {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  rippleOnScrollDown(featureGrid.value, featuresRippling)
+  rippleOnScrollDown(stepList.value, stepsRippling)
 })
 
-onBeforeUnmount(() => cardsObserver?.disconnect())
+onBeforeUnmount(() => rippleObservers.forEach((observer) => observer.disconnect()))
 
 function scrollToTop() {
   window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -49,6 +59,10 @@ function scrollToTop() {
 
 function scrollToDemo() {
   demo.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+function scrollToSteps() {
+  stepsSection.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
 // ---------- Introduction ----------
@@ -94,6 +108,8 @@ const featureCards = [
     text: 'Staff scan a QR code to log in. Customers scan theirs to see the menu and order.',
   },
 ]
+
+const year = new Date().getFullYear()
 
 const steps = [
   { title: 'Create your admin account', text: 'Pick a username and password on your device.' },
@@ -189,18 +205,18 @@ function setDemoRole(role: 'admin' | 'staff') {
       <ScrollHint direction="down" label="Scroll down to learn more" @click="scrollToFeatures" />
     </section>
 
-    <section ref="features" class="features" aria-labelledby="features-title">
+    <section ref="features" class="screen features" aria-labelledby="features-title">
       <ScrollHint direction="up" label="Back to top" @click="scrollToTop" />
 
       <header class="section-header">
         <h2 id="features-title">What are we delivering</h2>
       </header>
 
-      <div class="feature-grid" :class="{ 'is-rippling': cardsRippling }">
+      <div ref="featureGrid" class="feature-grid" :class="{ 'is-rippling': featuresRippling }">
         <article
           v-for="(feature, index) in featureCards"
           :key="feature.title"
-          class="card feature"
+          class="card feature ripple-card"
           :style="{ '--ripple-delay': `${index * CARD_RIPPLE_STAGGER_S}s` }"
         >
           <svg
@@ -226,10 +242,12 @@ function setDemoRole(role: 'admin' | 'staff') {
     </section>
 
     <!-- Navigation demo -->
-    <section id="nav-demo" ref="demo" class="demo-section">
+    <section id="nav-demo" ref="demo" class="screen demo-section" aria-labelledby="demo-title">
+      <ScrollHint direction="up" label="Back to top" @click="scrollToTop" />
+
       <header class="section-header">
-        <h2>Getting around</h2>
-        <p>
+        <h2 id="demo-title">Getting around</h2>
+        <p class="demo-intro">
           After you log in, the <strong>menu button</strong> in the top left opens the sidebar.
           Try it here.
         </p>
@@ -309,15 +327,24 @@ function setDemoRole(role: 'admin' | 'staff') {
         </template>
         <template v-else>Staff see only the pages they need to sell.</template>
       </p>
+
+      <ScrollHint direction="down" label="Scroll down to get started" @click="scrollToSteps" />
     </section>
 
     <!-- How it works -->
-    <section class="steps-section">
+    <section ref="stepsSection" class="screen steps-section" aria-labelledby="steps-title">
+      <ScrollHint direction="up" label="Back to top" @click="scrollToTop" />
+
       <header class="section-header">
-        <h2>Start in three steps</h2>
+        <h2 id="steps-title">Start in three steps</h2>
       </header>
-      <ol class="steps">
-        <li v-for="(step, index) in steps" :key="step.title" class="card step">
+      <ol ref="stepList" class="steps" :class="{ 'is-rippling': stepsRippling }">
+        <li
+          v-for="(step, index) in steps"
+          :key="step.title"
+          class="card step ripple-card"
+          :style="{ '--ripple-delay': `${index * CARD_RIPPLE_STAGGER_S}s` }"
+        >
           <span class="step-number" aria-hidden="true">{{ index + 1 }}</span>
           <div>
             <h3>{{ step.title }}</h3>
@@ -331,6 +358,15 @@ function setDemoRole(role: 'admin' | 'staff') {
         </RouterLink>
         <RouterLink :to="{ name: 'instructions' }" class="btn btn-link">Read the instructions</RouterLink>
       </div>
+
+      <!-- Inside the last screen, so "Scroll down to get started" shows it too. -->
+      <footer class="site-footer">
+        <p class="footer-credit">
+          Created by
+          <img :src="creatorLogo" alt="Linus Liew" class="footer-logo" width="36" height="36" />
+        </p>
+        <p class="footer-copyright">&copy; {{ year }} All rights reserved.</p>
+      </footer>
     </section>
   </div>
 </template>
@@ -396,14 +432,12 @@ h3 {
   margin-top: 8px;
 }
 
-/* ---------- Features ---------- */
+/* ---------- Full-screen sections ---------- */
 
-/* Exactly one screen below the navbar, like the hero: the title, then the cards.
-   Wide screens: the cards keep a rectangle shape and sit side by side in the middle.
-   Phones: the cards stack and stretch to share the rest of the height (see the media query below).
+/* Features, demo and steps: each exactly one screen below the navbar, like the hero.
    min-height (not height) so a short landscape phone grows the section instead of clipping.
-   The top and bottom padding leave room for the "Back to top" and "Scroll down to view demo" hints. */
-.features {
+   The top and bottom padding leave room for the "Back to top" and "Scroll down" hints. */
+.screen {
   position: relative;
   min-height: calc(100vh - var(--navbar-height));
   min-height: calc(100svh - var(--navbar-height));
@@ -416,16 +450,29 @@ h3 {
 }
 
 /* Big display title: 64px on wide screens, shrinking with the screen so it still fits on phones. */
-.features .section-header {
+.screen .section-header {
   margin-bottom: 32px;
 }
 
-.features .section-header h2 {
+.screen .section-header h2 {
   font-size: clamp(2rem, 7vw, 64px);
   line-height: 1.05;
   letter-spacing: -0.02em;
   margin-bottom: 0;
 }
+
+.screen .section-header p {
+  margin-top: 12px;
+}
+
+/* Wide enough for the whole sentence on one line; it still wraps on narrow screens. */
+.screen .section-header .demo-intro {
+  max-width: 720px;
+}
+
+/* ---------- Features ---------- */
+/* Wide screens: the cards keep a rectangle shape and sit side by side in the middle.
+   Phones: the cards stack and stretch to share the rest of the height (see the media query below). */
 
 /* Wide gaps and a narrower row than the page, so each card is slimmer
    and the ripples (which grow 18px past the edge) have room between cards. */
@@ -448,9 +495,14 @@ h3 {
   padding: 28px;
 }
 
-/* One-time ripple: an outline in the logo's blue grows out of the card's edge and fades.
-   Hidden until .is-rippling is set; --ripple-delay staggers the cards (set in the template). */
-.feature::after {
+/* One-time ripple (feature and step cards): an outline in the logo's blue grows out of the
+   card's edge and fades. Hidden until the row gets .is-rippling; --ripple-delay staggers
+   the cards (set in the template). */
+.ripple-card {
+  position: relative;
+}
+
+.ripple-card::after {
   content: '';
   position: absolute;
   inset: -1px;
@@ -465,7 +517,7 @@ h3 {
   pointer-events: none;
 }
 
-.feature-grid.is-rippling .feature::after {
+.is-rippling .ripple-card::after {
   animation: card-ripple 1.8s ease-out var(--ripple-delay, 0s) 1 forwards;
 }
 
@@ -521,9 +573,6 @@ h3 {
 
 /* ---------- Navigation demo ---------- */
 
-.demo-section {
-  scroll-margin-top: calc(var(--navbar-height) + 16px);
-}
 
 .role-switch {
   display: flex;
@@ -632,7 +681,9 @@ h3 {
 
 .demo-body {
   display: flex;
-  min-height: 280px;
+  /* Shorter on short screens so the whole demo fits on one screen. */
+  min-height: min(280px, 30vh);
+  min-height: min(280px, 30svh);
 }
 
 .demo-sidebar {
@@ -706,10 +757,14 @@ h3 {
 
 /* ---------- Steps ---------- */
 
+/* Same row as the feature cards: wide gaps leave room for the ripples (18px past the edge). */
 .steps {
+  width: 100%;
+  max-width: 840px;
+  margin: 0 auto;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 48px;
   padding: 0;
   list-style: none;
 }
@@ -749,6 +804,55 @@ h3 {
   align-items: center;
   gap: 16px;
   margin-top: 24px;
+  /* Keeps a gap above the footer when the screen is short. */
+  margin-bottom: 32px;
+}
+
+/* ---------- Footer ---------- */
+
+/* The last screen holds the footer at its bottom edge: no bottom padding, and a negative
+   margin cancelling the page's bottom padding (.welcome 32px + content 24px) so the
+   footer is the very bottom of the page. The auto margins on the header and footer keep
+   the title, steps and buttons centred in the space above the footer. */
+.steps-section {
+  justify-content: flex-start;
+  padding-bottom: 0;
+  margin-bottom: -56px;
+}
+
+.steps-section .section-header {
+  margin-top: auto;
+}
+
+/* Same colours as the navbar: surface background with a 1px border line on top.
+   The page content is narrower than the screen, so the background is painted edge to edge
+   with border-image outset (paint only: no extra width, so no sideways scrolling). */
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px 24px;
+  margin-top: auto;
+  padding: 20px 0;
+  border-image: linear-gradient(var(--color-border) 0 1px, var(--color-surface) 1px) fill 0 / 0 /
+    1px 100vmax 0;
+  font-size: 0.9rem;
+  color: var(--color-muted);
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+.footer-credit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.footer-logo {
+  border-radius: 8px;
 }
 
 /* Phones: one card per row, the three sharing the screen's height. */
@@ -768,6 +872,11 @@ h3 {
 
   .feature {
     min-height: 0;
+  }
+
+  .steps {
+    gap: 36px;
+    padding: 0 20px;
   }
 
   /* A little smaller so three stacked cards still fit on one screen. */
