@@ -1,0 +1,1 @@
+import{S as e,f as t,j as n,w as r}from"./index-MvnH4lgN.js";var i={};function a(t,i){return n(),r(`section`,null,[...i[0]||=[e(`h1`,null,`Sales`,-1),e(`p`,null,`Sales transactions will appear here.`,-1)]])}var o=t(i,[[`render`,a]]);export{o as default};
