@@ -7,9 +7,10 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
 export default defineConfig(() => ({
-  // GitHub Pages serves the app at the root of the custom domain
-  // https://www.localpos.services/ (see public/CNAME).
-  base: '/',
+  // Two GitHub Pages deploys (see the deploy scripts in package.json):
+  //   https://www.localpos.services/        -> base '/' (default)
+  //   https://linus5ery.github.io/localpos/ -> BASE_PATH=/localpos/
+  base: process.env.BASE_PATH ?? '/',
   plugins: [
     vue(),
     // Self-signed HTTPS so the camera (Staff QR scan) works on other devices.

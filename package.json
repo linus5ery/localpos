@@ -9,7 +9,9 @@
     "preview": "vite preview",
     "build-only": "vite build",
     "type-check": "vue-tsc --build",
-    "deploy": "npm run build && cp dist/index.html dist/404.html && gh-pages -d dist --nojekyll"
+    "deploy": "npm run type-check && run-p deploy:gh deploy:domain",
+    "deploy:gh": "BASE_PATH=/localpos/ vite build --outDir dist-gh && cp dist-gh/index.html dist-gh/404.html && gh-pages -d dist-gh --nojekyll",
+    "deploy:domain": "vite build --outDir dist-domain && cp dist-domain/index.html dist-domain/404.html && gh-pages -d dist-domain --nojekyll --cname www.localpos.services -r https://github.com/linus5ery/localpos-site.git"
   },
   "dependencies": {
     "firebase": "^13.5.0",
