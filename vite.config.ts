@@ -6,10 +6,10 @@ import basicSsl from '@vitejs/plugin-basic-ssl'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
-export default defineConfig(({ command, isPreview }) => ({
-  // GitHub Pages serves the app at https://linus5ery.github.io/localpos/
-  // (`npm run dev` stays at the site root).
-  base: command === 'build' || isPreview ? '/localpos/' : '/',
+export default defineConfig(() => ({
+  // GitHub Pages serves the app at the root of the custom domain
+  // https://www.localpos.services/ (see public/CNAME).
+  base: '/',
   plugins: [
     vue(),
     // Self-signed HTTPS so the camera (Staff QR scan) works on other devices.
