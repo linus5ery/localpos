@@ -2,10 +2,17 @@
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import AppLogo from '@/components/AppLogo.vue'
+import ScrollHint from '@/components/ScrollHint.vue'
+
+const features = ref<HTMLElement | null>(null)
+
+function scrollToFeatures() {
+  features.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
 
 // ---------- Introduction ----------
 
-const features = [
+const featureCards = [
   {
     title: 'One POS, every device',
     text: 'Run the same shop on a PC, tablet and phone. Everything stays in sync over your network.',
@@ -94,9 +101,9 @@ function setDemoRole(role: 'admin' | 'staff') {
 
 <template>
   <div class="welcome">
-    <!-- Introduction -->
+    <!-- Introduction: fills the screen below the navbar. -->
     <section class="hero">
-      <AppLogo :size="96" />
+      <AppLogo :size="160" animated />
       <h1>LocalPOS</h1>
       <p class="lead">
         One POS system. Sync across PC, tablet and mobile with just a network connection and
@@ -108,10 +115,12 @@ function setDemoRole(role: 'admin' | 'staff') {
         </RouterLink>
         <a href="#nav-demo" class="btn btn-outline">Try the demo</a>
       </div>
+
+      <ScrollHint direction="down" label="Scroll down to learn more" @click="scrollToFeatures" />
     </section>
 
-    <section class="features" aria-label="Features">
-      <article v-for="feature in features" :key="feature.title" class="card feature">
+    <section ref="features" class="features" aria-label="Features">
+      <article v-for="feature in featureCards" :key="feature.title" class="card feature">
         <h2>{{ feature.title }}</h2>
         <p>{{ feature.text }}</p>
       </article>
@@ -244,13 +253,34 @@ h3 {
 
 /* ---------- Hero ---------- */
 
+/* Exactly one screen below the navbar (svh: excludes mobile browser bars).
+   The negative margin cancels the page's top padding so the hero starts right under the navbar. */
 .hero {
+  position: relative;
+  height: calc(100vh - var(--navbar-height));
+  height: calc(100svh - var(--navbar-height));
+  margin-top: -24px;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 16px;
-  padding-top: 24px;
+  padding: 24px 0 72px;
   text-align: center;
+  /* Ripples grow past the edge on small screens: clip them, no scrollbars. */
+  overflow: hidden;
+}
+
+/* Keep the text and buttons above the ripples. */
+.hero h1,
+.lead,
+.hero-actions {
+  position: relative;
+  z-index: 1;
+}
+
+.features {
+  scroll-margin-top: calc(var(--navbar-height) + 16px);
 }
 
 .hero h1 {

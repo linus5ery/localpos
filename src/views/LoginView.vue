@@ -12,7 +12,7 @@ const tips = ref<InstanceType<typeof InstallTips> | null>(null)
   <main class="welcome">
     <!-- Screen 1: logo + role buttons. -->
     <section class="center-screen hero">
-      <AppLogo :size="160" animated />
+      <AppLogo :size="160" animated :ripples="1" />
 
       <div class="role-buttons">
         <RouterLink to="/admin" class="btn btn-primary">Admin</RouterLink>

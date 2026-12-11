@@ -4,14 +4,18 @@ const logoUrl = `${import.meta.env.BASE_URL}logo.svg`
 
 // How much wider than the logo the outline gets at the end of each ripple.
 const RIPPLE_GROW_PX = 100
+// One loop of a ripple, in seconds. Keep in step with --ripple-duration below.
+const RIPPLE_DURATION_S = 3
 
 withDefaults(
   defineProps<{
     size?: number
-    /** Looping outline ripple around the logo (used on the Welcome page). */
+    /** Looping outline ripple around the logo (Welcome and Login pages). */
     animated?: boolean
+    /** How many ripples are on screen at once, spaced evenly through the loop. */
+    ripples?: number
   }>(),
-  { size: 140, animated: false },
+  { size: 140, animated: false, ripples: 1 },
 )
 </script>
 
@@ -25,7 +29,15 @@ withDefaults(
       '--ripple-scale': 1 + RIPPLE_GROW_PX / size,
     }"
   >
-    <span v-if="animated" class="ripple" aria-hidden="true"></span>
+    <template v-if="animated">
+      <span
+        v-for="i in ripples"
+        :key="i"
+        class="ripple"
+        aria-hidden="true"
+        :style="{ animationDelay: `${(-(i - 1) * RIPPLE_DURATION_S) / ripples}s` }"
+      ></span>
+    </template>
 
     <img :src="logoUrl" alt="LocalPOS logo" :width="size" :height="size" class="app-logo" />
   </div>
