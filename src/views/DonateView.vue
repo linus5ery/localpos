@@ -4,6 +4,8 @@ import {
   DONATE_PRESETS,
   donateUrl,
   isDonateConfigured,
+  MAX_DONATION,
+  MIN_DONATION,
   validateDonationAmount,
 } from '@/services/donate'
 
@@ -77,9 +79,13 @@ function onDonate() {
             autocomplete="off"
             placeholder="0.00"
             :aria-invalid="error !== ''"
+            aria-describedby="donate-amount-hint"
             @input="error = ''"
           />
         </div>
+        <p id="donate-amount-hint" class="muted hint">
+          Between ${{ MIN_DONATION }} and ${{ MAX_DONATION.toLocaleString('en-US') }}.
+        </p>
       </div>
 
       <button type="submit" class="btn btn-primary btn-block">Donate</button>
@@ -139,6 +145,11 @@ function onDonate() {
 .amount-input input {
   width: 100%;
   padding-left: 26px;
+}
+
+.hint {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
 }
 
 .form-success {

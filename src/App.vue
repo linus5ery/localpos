@@ -20,7 +20,7 @@ function onNavigate() {
 function logout() {
   endSession()
   sidebarOpen.value = false
-  router.replace('/')
+  router.replace({ name: 'login' })
 }
 </script>
 

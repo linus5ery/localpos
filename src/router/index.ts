@@ -18,6 +18,12 @@ declare module 'vue-router' {
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
+  // Every page opens at the top, Back/Forward included. Without this the browser
+  // restores the previous page's scroll offset, which lands mid-way down short
+  // pages such as the login screen.
+  scrollBehavior() {
+    return { top: 0 }
+  },
   routes: [
     {
       // Landing page before login: introduction and navigation demo.

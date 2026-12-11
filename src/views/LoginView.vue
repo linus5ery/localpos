@@ -22,6 +22,9 @@ const tips = ref<InstanceType<typeof InstallTips> | null>(null)
       <p class="staff-hint">Staff: scan the staff QR code from your admin to get started.</p>
 
       <RouterLink to="/instructions" class="btn btn-link instructions-link">Instructions</RouterLink>
+      <RouterLink :to="{ name: 'welcome' }" class="btn btn-link instructions-link welcome-link">
+        Back to Welcome screen
+      </RouterLink>
 
       <ScrollHint direction="down" label="Scroll down for tips" @click="tips?.show()" />
     </section>
@@ -73,5 +76,10 @@ const tips = ref<InstanceType<typeof InstallTips> | null>(null)
 .instructions-link {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* Sits right under Instructions instead of a full gap below it. */
+.welcome-link {
+  margin-top: -12px;
 }
 </style>
