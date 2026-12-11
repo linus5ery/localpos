@@ -19,7 +19,7 @@ export default defineConfig(() => ({
     // generates the web app manifest and a service worker that caches the app.
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.png', 'logo.svg', 'apple-touch-icon.png'],
+      includeAssets: ['favicon.ico', 'favicon.png', 'favicon-96x96.png', 'logo.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'LocalPOS',
         short_name: 'LocalPOS',

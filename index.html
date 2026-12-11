@@ -2,7 +2,12 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8">
-    <link rel="icon" type="image/png" href="/favicon.png">
+    <!-- favicon.ico at the site root is what Safari, bookmarks and many link previews
+         look for; without it they show a plain letter tile. Google Search wants a
+         square icon whose size is a multiple of 48px, hence the 96x96 PNG. -->
+    <link rel="icon" href="/favicon.ico" sizes="48x48">
+    <link rel="icon" type="image/svg+xml" href="/logo.svg">
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
     <!-- iOS Safari ignores the manifest icons for "Add to Home Screen" and needs this
          180x180 square PNG with no transparency (iOS rounds the corners itself). -->
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
