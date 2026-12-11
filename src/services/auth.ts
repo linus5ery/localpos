@@ -36,7 +36,14 @@ function deleteCookie(name: string): void {
   setCookie(name, '', 0)
 }
 
-interface StoredAccount {
+/** Who the admin is, collected at setup. Accounts made before this have none. */
+export interface AdminProfile {
+  firstName: string
+  lastName: string
+  email: string
+}
+
+interface StoredAccount extends Partial<AdminProfile> {
   username: string
   salt: string // base64
   hash: string // base64
@@ -101,10 +108,17 @@ export function hasAdminAccount(): boolean {
   return readAccount() !== null
 }
 
-export async function createAdminAccount(username: string, password: string): Promise<void> {
+export async function createAdminAccount(
+  username: string,
+  password: string,
+  profile: AdminProfile,
+): Promise<void> {
   if (hasAdminAccount()) throw new Error('An admin account already exists.')
   const account: StoredAccount = {
     username: username.trim(),
+    firstName: profile.firstName.trim(),
+    lastName: profile.lastName.trim(),
+    email: profile.email.trim(),
     ...(await createPasswordHash(password)),
   }
   setCookie(ACCOUNT_KEY, JSON.stringify(account), ACCOUNT_MAX_AGE)
