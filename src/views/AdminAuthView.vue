@@ -387,7 +387,7 @@ function onSubmit() {
       </p>
     </form>
 
-    <RouterLink to="/" class="btn btn-link">← Back</RouterLink>
+    <RouterLink to="/login" class="btn btn-link">← Back</RouterLink>
   </main>
 </template>
 

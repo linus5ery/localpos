@@ -30,7 +30,7 @@ function onSubmit() {
 
 function onProceedWithoutKey() {
   startWebSession()
-  router.replace({ name: 'welcome' })
+  router.replace({ name: 'login' })
 }
 </script>
 

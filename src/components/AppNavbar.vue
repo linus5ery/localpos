@@ -1,5 +1,8 @@
 <script setup lang="ts">
-defineProps<{ sidebarOpen: boolean }>()
+import { RouterLink } from 'vue-router'
+
+// guest: page before login. No hamburger; Login / Create an account instead of Logout.
+defineProps<{ sidebarOpen: boolean; guest?: boolean }>()
 defineEmits<{ toggle: []; logout: [] }>()
 
 const logoUrl = `${import.meta.env.BASE_URL}logo.svg`
@@ -8,6 +11,7 @@ const logoUrl = `${import.meta.env.BASE_URL}logo.svg`
 <template>
   <header class="navbar">
     <button
+      v-if="!guest"
       type="button"
       class="hamburger"
       :class="{ 'is-open': sidebarOpen }"
@@ -21,13 +25,25 @@ const logoUrl = `${import.meta.env.BASE_URL}logo.svg`
       <span></span>
     </button>
 
-    <span class="brand">
+    <RouterLink v-if="guest" to="/" class="brand brand-link">
+      <img :src="logoUrl" alt="" width="32" height="32" class="brand-logo" />
+      LocalPOS
+    </RouterLink>
+    <span v-else class="brand">
       <!-- Decorative: the text beside it already says LocalPOS. -->
       <img :src="logoUrl" alt="" width="32" height="32" class="brand-logo" />
       LocalPOS
     </span>
 
-    <button type="button" class="btn btn-outline logout" @click="$emit('logout')">Logout</button>
+    <div v-if="guest" class="guest-actions">
+      <RouterLink :to="{ name: 'login' }" class="btn btn-outline nav-btn">Login</RouterLink>
+      <RouterLink :to="{ name: 'admin-setup' }" class="btn btn-primary nav-btn">
+        Create an account
+      </RouterLink>
+    </div>
+    <button v-else type="button" class="btn btn-outline logout nav-btn" @click="$emit('logout')">
+      Logout
+    </button>
   </header>
 </template>
 
@@ -45,10 +61,37 @@ const logoUrl = `${import.meta.env.BASE_URL}logo.svg`
   border-bottom: 1px solid var(--color-border);
 }
 
-.logout {
+.logout,
+.guest-actions {
   margin-left: auto;
+}
+
+.nav-btn {
   min-height: 36px;
   padding: 0 14px;
+  white-space: nowrap;
+}
+
+.guest-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.brand-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Narrow phones: tighten the buttons so both fit beside the brand. */
+@media (max-width: 400px) {
+  .guest-actions {
+    gap: 6px;
+  }
+
+  .guest-actions .nav-btn {
+    padding: 0 10px;
+    font-size: 0.85rem;
+  }
 }
 
 .brand {

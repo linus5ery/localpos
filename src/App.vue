@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import AppNavbar from './components/AppNavbar.vue'
 import AppSidebar from './components/AppSidebar.vue'
@@ -8,6 +8,7 @@ import { endSession } from './services/auth'
 const route = useRoute()
 const router = useRouter()
 const sidebarOpen = ref(false)
+const isGuest = computed(() => route.meta.guest === true)
 
 const isSmallScreen = () => window.matchMedia('(max-width: 768px)').matches
 
@@ -29,14 +30,18 @@ function logout() {
 
   <template v-else>
     <AppNavbar
+      :guest="isGuest"
       :sidebar-open="sidebarOpen"
       @toggle="sidebarOpen = !sidebarOpen"
       @logout="logout"
     />
-    <AppSidebar :open="sidebarOpen" @navigate="onNavigate" />
-    <div v-if="sidebarOpen" class="backdrop" @click="sidebarOpen = false"></div>
+    <!-- Welcome page (before login): no sidebar, so nothing to toggle. -->
+    <template v-if="!isGuest">
+      <AppSidebar :open="sidebarOpen" @navigate="onNavigate" />
+      <div v-if="sidebarOpen" class="backdrop" @click="sidebarOpen = false"></div>
+    </template>
 
-    <main class="content" :class="{ 'sidebar-open': sidebarOpen }">
+    <main class="content" :class="{ 'sidebar-open': sidebarOpen && !isGuest }">
       <RouterView />
     </main>
   </template>

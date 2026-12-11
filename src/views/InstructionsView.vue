@@ -125,7 +125,7 @@ function onTabKeydown(event: KeyboardEvent, index: number) {
       </template>
     </section>
 
-    <RouterLink to="/" class="btn btn-link">← Back</RouterLink>
+    <RouterLink to="/login" class="btn btn-link">← Back</RouterLink>
   </main>
 </template>
 

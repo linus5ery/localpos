@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import LoginView from '../views/LoginView.vue'
 import WelcomeView from '../views/WelcomeView.vue'
 import { getSession } from '../services/auth'
 
@@ -10,6 +11,8 @@ declare module 'vue-router' {
     requiresAuth?: boolean
     /** Needs a logged-in admin (not staff). */
     requiresAdmin?: boolean
+    /** Public page before login: navbar shows Login / Create an account, no sidebar. */
+    guest?: boolean
   }
 }
 
@@ -17,9 +20,17 @@ const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     {
+      // Landing page before login: introduction and navigation demo.
       path: '/',
       name: 'welcome',
       component: WelcomeView,
+      meta: { guest: true },
+    },
+    {
+      // Role picker: Admin / Staff.
+      path: '/login',
+      name: 'login',
+      component: LoginView,
       meta: { bare: true },
     },
     {
