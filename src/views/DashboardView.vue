@@ -27,7 +27,7 @@ const donateClosed = ref(false)
       <RouterLink :to="{ name: 'setup' }" class="btn btn-primary">Setup</RouterLink>
     </div>
 
-    <!-- QR codes for this session not shared yet (also on first login, next to Setup). -->
+    <!-- QR codes for this session not shared yet (also on first login, next to Setup). After that, Setup and QR are in the sidebar. -->
     <div v-if="!webSession.qrSharedBefore" class="setup-banner">
       <div>
         <h2>QR codes</h2>
@@ -37,11 +37,6 @@ const donateClosed = ref(false)
         </p>
       </div>
       <RouterLink :to="{ name: 'qr' }" class="btn btn-primary">QR</RouterLink>
-    </div>
-
-    <div v-if="setup.isSetupBefore" class="actions">
-      <RouterLink :to="{ name: 'setup' }" class="btn btn-outline">Setup</RouterLink>
-      <RouterLink :to="{ name: 'qr' }" class="btn btn-outline">QR</RouterLink>
     </div>
 
     <!-- Donate box; closing it hides it until the dashboard is opened again. -->
@@ -133,12 +128,5 @@ const donateClosed = ref(false)
 .donate-close:hover {
   background: rgb(0 0 0 / 0.06);
   color: var(--color-text);
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 20px;
 }
 </style>

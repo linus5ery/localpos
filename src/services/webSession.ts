@@ -75,6 +75,23 @@ export function parseSessionKey(text: string): string | null {
   return text.match(UUID_PATTERN)?.[0].toLowerCase() ?? null
 }
 
+const QR_LINK_PATTERN = new RegExp(`/session/(${UUID_PATTERN.source})/(staff|customer)\\b`, 'i')
+
+/**
+ * Reads a scanned QR link (/session/<uuid>/staff or /customer).
+ * Returns null when the text is not one of this app's session links.
+ */
+export function parseSessionQrLink(
+  text: string,
+): { sessionId: string; kind: 'staff' | 'customer' } | null {
+  const match = text.match(QR_LINK_PATTERN)
+  if (!match) return null
+  return {
+    sessionId: match[1]!.toLowerCase(),
+    kind: match[2]!.toLowerCase() as 'staff' | 'customer',
+  }
+}
+
 /**
  * Continues an existing session from its key, so QR codes already shared keep working.
  * Those codes are already out there, so the Dashboard reminder stays hidden.

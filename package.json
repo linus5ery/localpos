@@ -12,6 +12,7 @@
     "deploy": "npm run build && cp dist/index.html dist/404.html && gh-pages -d dist --nojekyll"
   },
   "dependencies": {
+    "jsqr": "^1.4.0",
     "qrcode": "^1.5.4",
     "vue": "^3.5.42",
     "vue-router": "^5.3.1"

@@ -1,18 +1,21 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import AppLogo from '@/components/AppLogo.vue'
 import { startSession } from '@/services/auth'
 import { verifyStaff } from '@/services/setup'
-import { isActiveWebSession } from '@/services/webSession'
+import { isActiveWebSession, parseSessionQrLink } from '@/services/webSession'
 
-// Set when opened from the staff QR (/session/<uuid>/staff).
+// Set when opened from the staff QR (/session/<uuid>/staff), or after scanning it here.
+// Computed, because scanning moves from /staff to /session/<uuid>/staff in the same view.
 const props = defineProps<{ sessionId?: string }>()
-const sessionValid = !props.sessionId || isActiveWebSession(props.sessionId)
+const sessionValid = computed(() => !props.sessionId || isActiveWebSession(props.sessionId))
+// The login form only appears once the staff QR's session UUID is known.
+const sessionDetected = computed(() => !!props.sessionId && sessionValid.value)
 
 const router = useRouter()
 
-// Username + password login, as an alternative to scanning the QR code.
+// Username + password login, shown after the staff QR was scanned.
 const username = ref('')
 const password = ref('')
 const loginError = ref('')
@@ -45,7 +48,53 @@ type CameraState = 'idle' | 'requesting' | 'active' | 'denied' | 'unavailable' |
 
 const state = ref<CameraState>('idle')
 const video = ref<HTMLVideoElement | null>(null)
+// Shown under the viewfinder when a QR code was read but isn't a staff QR.
+const scanMessage = ref('')
 let stream: MediaStream | null = null
+
+// QR decoding: frames are copied to a small canvas a few times a second and read with jsQR.
+type JsQr = typeof import('jsqr').default
+let decode: JsQr | null = null
+let frameRequest = 0
+let lastScanAt = 0
+const SCAN_INTERVAL_MS = 150
+const SCAN_MAX_SIZE = 640
+const canvas = document.createElement('canvas')
+const context = canvas.getContext('2d', { willReadFrequently: true })
+
+function scanFrame(now: number) {
+  frameRequest = requestAnimationFrame(scanFrame)
+  if (now - lastScanAt < SCAN_INTERVAL_MS) return
+  lastScanAt = now
+
+  const v = video.value
+  if (!decode || !context || !v || v.readyState < v.HAVE_ENOUGH_DATA || !v.videoWidth) return
+
+  const scale = Math.min(1, SCAN_MAX_SIZE / Math.max(v.videoWidth, v.videoHeight))
+  canvas.width = Math.round(v.videoWidth * scale)
+  canvas.height = Math.round(v.videoHeight * scale)
+  context.drawImage(v, 0, 0, canvas.width, canvas.height)
+  const image = context.getImageData(0, 0, canvas.width, canvas.height)
+  const code = decode(image.data, image.width, image.height, { inversionAttempts: 'dontInvert' })
+  if (code?.data) onCodeRead(code.data)
+}
+
+function onCodeRead(text: string) {
+  const link = parseSessionQrLink(text)
+  if (!link) {
+    scanMessage.value = "That isn't a LocalPOS QR code. Scan your staff QR code."
+    return
+  }
+  if (link.kind !== 'staff') {
+    scanMessage.value = 'That is the customer QR code. Scan the staff QR code instead.'
+    return
+  }
+  // An old or unknown session lands on the "Session not available" card.
+  stopCamera()
+  state.value = 'idle'
+  scanMessage.value = ''
+  router.replace({ name: 'session-staff', params: { sessionId: link.sessionId } })
+}
 
 // Asking for the camera triggers the browser's permission prompt.
 async function openCamera() {
@@ -56,18 +105,23 @@ async function openCamera() {
   }
 
   state.value = 'requesting'
+  scanMessage.value = ''
   try {
     stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: 'environment' },
       audio: false,
     })
+    // Loaded on demand so the decoder isn't in the bundle for every page.
+    decode ??= (await import('jsqr')).default
     state.value = 'active'
     if (video.value) {
       video.value.srcObject = stream
       await video.value.play()
     }
-    // TODO: decode QR codes from the video once the staff QR format is defined.
+    cancelAnimationFrame(frameRequest)
+    frameRequest = requestAnimationFrame(scanFrame)
   } catch (e) {
+    stopCamera()
     const name = e instanceof DOMException ? e.name : ''
     state.value =
       name === 'NotAllowedError' || name === 'SecurityError'
@@ -79,6 +133,8 @@ async function openCamera() {
 }
 
 function stopCamera() {
+  cancelAnimationFrame(frameRequest)
+  frameRequest = 0
   stream?.getTracks().forEach((track) => track.stop())
   stream = null
 }
@@ -98,8 +154,7 @@ onBeforeUnmount(stopCamera)
       </p>
     </section>
 
-    <template v-else>
-    <section class="card scan-card">
+    <section v-else-if="!sessionDetected" class="card scan-card">
       <h1>Staff login</h1>
       <p class="subtitle">Scan your staff QR code to log in.</p>
 
@@ -126,7 +181,10 @@ onBeforeUnmount(stopCamera)
         </div>
       </div>
 
-      <p v-if="state === 'active'" class="hint">Hold the QR code inside the frame.</p>
+      <template v-if="state === 'active'">
+        <p v-if="scanMessage" class="form-error" role="alert">{{ scanMessage }}</p>
+        <p v-else class="hint">Hold the QR code inside the frame.</p>
+      </template>
 
       <button
         v-else
@@ -145,8 +203,9 @@ onBeforeUnmount(stopCamera)
       </button>
     </section>
 
-    <form class="card" novalidate @submit.prevent="onLogin">
-      <h2>Or log in with username</h2>
+    <form v-else class="card" novalidate @submit.prevent="onLogin">
+      <h1>Staff login</h1>
+      <p class="subtitle">QR code scanned. Log in with your username and password.</p>
 
       <p v-if="loginError" class="form-error" role="alert">{{ loginError }}</p>
 
@@ -171,18 +230,12 @@ onBeforeUnmount(stopCamera)
         {{ loggingIn ? 'Logging in…' : 'Login' }}
       </button>
     </form>
-    </template>
 
     <RouterLink to="/" class="btn btn-link">← Back</RouterLink>
   </main>
 </template>
 
 <style scoped>
-.card h2 {
-  font-size: 1.1rem;
-  margin-bottom: 16px;
-}
-
 .viewfinder {
   position: relative;
   aspect-ratio: 1;
