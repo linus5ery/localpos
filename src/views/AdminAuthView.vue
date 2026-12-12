@@ -10,13 +10,15 @@ import {
   verifyAdmin,
 } from '@/services/auth'
 import {
-  clearOtp,
-  OTP_LENGTH,
-  OTP_RESEND_SECONDS,
-  sendOtp,
+  cancelEmailVerification,
+  describeAuthError,
+  finishEmailVerification,
+  isEmailVerified,
+  resendVerificationEmail,
+  RESEND_SECONDS,
+  startEmailVerification,
   validateEmail,
-  verifyOtp,
-} from '@/services/otp'
+} from '@/services/emailVerification'
 import { startWebSession } from '@/services/webSession'
 
 // 'login' at /admin (default), 'setup' at /admin/setup ("First time user" link).
@@ -28,8 +30,8 @@ const route = useRoute()
 const isSetup = computed(() => props.mode === 'setup')
 const accountExists = ref(hasAdminAccount())
 
-// Setup goes: account details → email → code from the email. Login has one step.
-type SetupStep = 'details' | 'email' | 'otp'
+// Setup goes: account details → email → click the link in the email. Login has one step.
+type SetupStep = 'details' | 'email' | 'verify'
 const step = ref<SetupStep>('details')
 
 const firstName = ref('')
@@ -38,19 +40,22 @@ const username = ref('')
 const password = ref('')
 const confirmPassword = ref('')
 const email = ref('')
-const otp = ref('')
-// Shown on screen while no email service is set up (see services/otp.ts).
-const shownCode = ref('')
 const error = ref('')
 const notice = ref('')
 const submitting = ref(false)
+// True while asking Firebase whether the link was clicked.
+const checking = ref(false)
 
-const otpInput = ref<HTMLInputElement | null>(null)
 const emailInput = ref<HTMLInputElement | null>(null)
 
-// Resend countdown, in seconds. 0 means "Resend code" can be pressed.
+// Resend countdown, in seconds. 0 means "Resend email" can be pressed.
 const resendIn = ref(0)
 let resendTimer: ReturnType<typeof setInterval> | undefined
+
+// While on the verify step, check every few seconds so setup moves on by itself
+// once the link is clicked (in this browser or on another device).
+const POLL_MS = 4000
+let pollTimer: ReturnType<typeof setInterval> | undefined
 
 // m:ss, e.g. 1:00, 0:45.
 const resendLabel = computed(
@@ -65,17 +70,33 @@ function stopResendTimer() {
 
 function startResendTimer() {
   stopResendTimer()
-  resendIn.value = OTP_RESEND_SECONDS
+  resendIn.value = RESEND_SECONDS
   resendTimer = setInterval(() => {
     resendIn.value -= 1
     if (resendIn.value <= 0) stopResendTimer()
   }, 1000)
 }
 
-onBeforeUnmount(() => {
+function stopPolling() {
+  clearInterval(pollTimer)
+  pollTimer = undefined
+}
+
+function startPolling() {
+  stopPolling()
+  pollTimer = setInterval(() => {
+    if (!checking.value && !submitting.value) checkVerified(false)
+  }, POLL_MS)
+}
+
+// Drop any half-finished verification, so its email address is free to use again.
+function abandonVerification() {
   stopResendTimer()
-  clearOtp()
-})
+  stopPolling()
+  cancelEmailVerification().catch(() => {})
+}
+
+onBeforeUnmount(abandonVerification)
 
 // Both routes share this component, so reset the form when switching between them.
 watch(
@@ -88,12 +109,9 @@ watch(
     password.value = ''
     confirmPassword.value = ''
     email.value = ''
-    otp.value = ''
-    shownCode.value = ''
     error.value = ''
     notice.value = ''
-    stopResendTimer()
-    clearOtp()
+    abandonVerification()
     accountExists.value = hasAdminAccount()
   },
 )
@@ -107,14 +125,15 @@ const otherModeLink = computed(() => ({
 const heading = computed(() => {
   if (!isSetup.value) return 'Admin login'
   if (step.value === 'email') return 'Verify your email'
-  if (step.value === 'otp') return 'Enter the code'
+  if (step.value === 'verify') return 'Check your inbox'
   return 'Create admin account'
 })
 
 const subtitle = computed(() => {
   if (!isSetup.value) return 'Enter your admin username and password.'
-  if (step.value === 'email') return 'We will send a 6-digit code to this email address.'
-  if (step.value === 'otp') return `Type the ${OTP_LENGTH}-digit code sent to ${email.value.trim()}.`
+  if (step.value === 'email') return 'We will email you a link to confirm this address.'
+  if (step.value === 'verify')
+    return `We sent a verification link to ${email.value.trim()}. Open it, then come back here.`
   return 'Set up your name and the admin username and password.'
 })
 
@@ -133,7 +152,6 @@ async function goTo(next: SetupStep) {
   error.value = ''
   await nextTick()
   if (next === 'email') emailInput.value?.focus()
-  if (next === 'otp') otpInput.value?.focus()
 }
 
 function onNext() {
@@ -141,53 +159,69 @@ function onNext() {
   if (!error.value) goTo('email')
 }
 
-async function requestCode(isResend: boolean) {
+async function onSendLink() {
   error.value = validateEmail(email.value)
   if (error.value) return
   submitting.value = true
   try {
-    shownCode.value = await sendOtp(email.value)
-    otp.value = ''
-    notice.value = isResend ? 'A new code has been sent.' : ''
+    const user = await startEmailVerification(email.value, password.value)
+    // Same email and password as a setup started earlier, already verified.
+    if (user.emailVerified) return await completeSetup()
+    notice.value = ''
     startResendTimer()
-    if (!isResend) await goTo('otp')
-    else otpInput.value?.focus()
+    startPolling()
+    await goTo('verify')
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Could not send the code. Please try again.'
+    error.value = describeAuthError(e)
   } finally {
     submitting.value = false
   }
 }
 
-function onResend() {
+async function onResend() {
   if (resendIn.value > 0 || submitting.value) return
-  requestCode(true)
+  error.value = ''
+  notice.value = ''
+  submitting.value = true
+  try {
+    await resendVerificationEmail()
+    notice.value = 'A new link has been sent.'
+    startResendTimer()
+  } catch (e) {
+    error.value = describeAuthError(e)
+  } finally {
+    submitting.value = false
+  }
 }
 
-function onChangeEmail() {
+async function onChangeEmail() {
   stopResendTimer()
-  clearOtp()
-  otp.value = ''
-  shownCode.value = ''
+  stopPolling()
   notice.value = ''
+  await cancelEmailVerification().catch(() => {})
   goTo('email')
 }
 
-// Digits only, at most 6.
-function onOtpInput() {
-  otp.value = otp.value.replace(/\D/g, '').slice(0, OTP_LENGTH)
-  error.value = ''
+// userAction: the admin pressed the button, so say so if the link is not clicked yet.
+async function checkVerified(userAction: boolean) {
+  if (userAction) {
+    error.value = ''
+    notice.value = ''
+  }
+  checking.value = true
+  try {
+    if (await isEmailVerified()) await completeSetup()
+    else if (userAction)
+      error.value = 'Your email is not verified yet. Open the link in the email we sent.'
+  } catch (e) {
+    if (userAction) error.value = describeAuthError(e)
+  } finally {
+    checking.value = false
+  }
 }
 
-async function onVerify() {
-  notice.value = ''
-  if (otp.value.length !== OTP_LENGTH) {
-    error.value = `Please enter the ${OTP_LENGTH}-digit code.`
-    return
-  }
-  error.value = verifyOtp(email.value, otp.value)
-  if (error.value) return
-
+async function completeSetup() {
+  stopPolling()
   submitting.value = true
   try {
     await createAdminAccount(username.value, password.value, {
@@ -196,6 +230,7 @@ async function onVerify() {
       email: email.value,
     })
     stopResendTimer()
+    await finishEmailVerification().catch(() => {})
     startSession({ role: 'admin', username: username.value.trim() })
     // First time: there are no QR codes yet, so just start a new web session.
     startWebSession()
@@ -239,8 +274,8 @@ async function onLogin() {
 function onSubmit() {
   if (!isSetup.value) return onLogin()
   if (step.value === 'details') return onNext()
-  if (step.value === 'email') return requestCode(false)
-  return onVerify()
+  if (step.value === 'email') return onSendLink()
+  return checkVerified(true)
 }
 </script>
 
@@ -256,7 +291,7 @@ function onSubmit() {
     </section>
 
     <form v-else class="card" novalidate @submit.prevent="onSubmit">
-      <p v-if="isSetup" class="step-count">Step {{ ['details', 'email', 'otp'].indexOf(step) + 1 }} of 3</p>
+      <p v-if="isSetup" class="step-count">Step {{ ['details', 'email', 'verify'].indexOf(step) + 1 }} of 3</p>
       <h1>{{ heading }}</h1>
       <p class="subtitle">{{ subtitle }}</p>
 
@@ -335,48 +370,37 @@ function onSubmit() {
         </div>
 
         <button type="submit" class="btn btn-primary btn-block" :disabled="submitting">
-          {{ submitting ? 'Sending…' : 'Submit' }}
+          {{ submitting ? 'Sending…' : 'Send verification link' }}
         </button>
         <button type="button" class="btn btn-link back-step" @click="goTo('details')">
           ← Back to account details
         </button>
       </template>
 
-      <!-- Setup step 3: code. -->
+      <!-- Setup step 3: click the link in the email. -->
       <template v-else>
-        <p v-if="shownCode" class="demo-code" role="status">
-          Email sending isn't set up yet. Your code is <strong>{{ shownCode }}</strong>
+        <p class="hint">
+          Can't find it? Check your spam folder. This page moves on by itself once you've
+          clicked the link.
         </p>
 
-        <div class="field">
-          <label for="otp">Verification code</label>
-          <input
-            id="otp"
-            ref="otpInput"
-            v-model="otp"
-            class="otp-input"
-            type="text"
-            inputmode="numeric"
-            autocomplete="one-time-code"
-            :maxlength="OTP_LENGTH"
-            placeholder="000000"
-            @input="onOtpInput"
-          />
-        </div>
-
-        <button type="submit" class="btn btn-primary btn-block" :disabled="submitting">
-          {{ submitting ? 'Creating…' : 'Verify and create account' }}
+        <button type="submit" class="btn btn-primary btn-block" :disabled="submitting || checking">
+          <template v-if="submitting">Creating account…</template>
+          <template v-else-if="checking">Checking…</template>
+          <template v-else>I've verified my email</template>
         </button>
 
         <p class="resend">
           <span v-if="resendIn > 0" aria-live="polite">
-            Resend code in {{ resendLabel }}
+            Resend email in {{ resendLabel }}
           </span>
           <button v-else type="button" class="link-button" :disabled="submitting" @click="onResend">
-            Resend code
+            Resend email
           </button>
           <span aria-hidden="true"> · </span>
-          <button type="button" class="link-button" @click="onChangeEmail">Change email</button>
+          <button type="button" class="link-button" :disabled="submitting" @click="onChangeEmail">
+            Change email
+          </button>
         </p>
       </template>
 
@@ -417,23 +441,10 @@ function onSubmit() {
   margin: 16px auto 0;
 }
 
-.otp-input {
-  font-size: 1.4rem;
-  letter-spacing: 0.4em;
-  text-align: center;
-}
-
-.demo-code {
+.hint {
   margin-bottom: 16px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: #fff6e0;
-  color: #7a4d00;
+  color: var(--color-muted);
   font-size: 0.9rem;
-}
-
-.demo-code strong {
-  letter-spacing: 0.15em;
 }
 
 .form-success {
