@@ -61,6 +61,13 @@ const router = createRouter({
       meta: { bare: true, requiresAdmin: true },
     },
     {
+      // Links in Firebase's auth emails, e.g. email verification (?mode=verifyEmail&oobCode=…).
+      path: '/auth/action',
+      name: 'auth-action',
+      component: () => import('../views/AuthActionView.vue'),
+      meta: { bare: true },
+    },
+    {
       path: '/staff',
       name: 'staff-scan',
       component: () => import('../views/StaffScanView.vue'),

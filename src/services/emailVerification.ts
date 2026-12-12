@@ -52,6 +52,11 @@ export function describeAuthError(error: unknown): string {
       return 'No internet connection. Please check your connection and try again.'
     case 'auth/operation-not-allowed':
       return 'Email sign-up is not turned on for this app yet.'
+    // The Firebase project refuses Auth requests (Authentication not set up, or the
+    // API key is not allowed to use it).
+    case 'auth/permission-denied-on-the-service.':
+    case 'auth/permission-denied-on-the-service':
+      return 'Email verification is not set up for this app yet. Please try again later.'
     default:
       return 'Could not send the verification email. Please try again.'
   }
