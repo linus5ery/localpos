@@ -1,0 +1,43 @@
+rules_version = '2';
+
+// Deploy with: npx firebase-tools deploy --only firestore:rules
+// (or paste into Firebase console → Firestore → Rules).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Feedback emails from the Welcome page (src/services/feedback.ts), sent by the
+    // "Trigger Email from Firestore" extension. Anyone may queue one, but only to the
+    // feedback inbox and only in the exact shape the form writes, so the collection can't
+    // be used to email other people. Nobody can read, change or delete them; the extension
+    // uses admin access and is not limited by these rules.
+    // Keep the limits in step with feedback.ts.
+    match /mail/{id} {
+      allow create: if isFeedbackEmail(request.resource.data);
+    }
+
+    // mailRecipients/feedback-inbox holds the real address; only the extension reads it.
+    // Everything else stays closed until the app's data moves to Firestore.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isFeedbackEmail(data) {
+      return data.keys().hasOnly(['toUids', 'replyTo', 'message', 'createdAt'])
+        && data.keys().hasAll(['toUids', 'message', 'createdAt'])
+        && data.toUids == ['feedback-inbox']
+        && data.createdAt == request.time
+        && data.message is map
+        && data.message.keys().hasOnly(['subject', 'text'])
+        && data.message.keys().hasAll(['subject', 'text'])
+        && data.message.subject is string
+        && data.message.subject.size() <= 100
+        && data.message.subject.matches('LocalPOS feedback: [^\\r\\n]+')
+        && data.message.text is string
+        && data.message.text.size() <= 3000
+        && (!('replyTo' in data)
+          || (data.replyTo is string
+            && data.replyTo.size() <= 254
+            && data.replyTo.matches('[^\\s@]+@[^\\s@]+\\.[^\\s@]+')));
+    }
+  }
+}
