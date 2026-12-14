@@ -1,0 +1,1 @@
+import{J as e,ht as t,it as n,st as r}from"./index-CqSkySUl.js";var i={};function a(e,i){return t(),r(`section`,null,[...i[0]||=[n(`h1`,null,`Sales`,-1),n(`p`,null,`Sales transactions will appear here.`,-1)]])}var o=e(i,[[`render`,a]]);export{o as default};
