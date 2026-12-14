@@ -2,8 +2,11 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import creatorLogo from '@/assets/about/creator-logo.png'
+import dropboxLogo from '@/assets/cloud/dropbox.svg'
+import googleDriveLogo from '@/assets/cloud/google-drive.svg'
 import AppLogo from '@/components/AppLogo.vue'
 import ScrollHint from '@/components/ScrollHint.vue'
+import StarRating from '@/components/StarRating.vue'
 import WaterRipple from '@/components/WaterRipple.vue'
 import {
   FEEDBACK_TOPICS,
@@ -23,6 +26,8 @@ const demo = ref<HTMLElement | null>(null)
 const stepsSection = ref<HTMLElement | null>(null)
 const featureGrid = ref<HTMLElement | null>(null)
 const stepList = ref<HTMLElement | null>(null)
+const cloudSection = ref<HTMLElement | null>(null)
+const reviewsSection = ref<HTMLElement | null>(null)
 const feedbackSection = ref<HTMLElement | null>(null)
 
 function scrollToFeatures() {
@@ -76,6 +81,14 @@ function scrollToDemo() {
 
 function scrollToSteps() {
   stepsSection.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+function scrollToCloud() {
+  cloudSection.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+function scrollToReviews() {
+  reviewsSection.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
 function scrollToFeedback() {
@@ -197,6 +210,130 @@ const demoPage = computed(
 function setDemoRole(role: 'admin' | 'staff') {
   demoRole.value = role
   if (!visibleDemoPages.value.some((p) => p.id === demoPageId.value)) demoPageId.value = 'dashboard'
+}
+
+// ---------- Cloud services ----------
+// Shown on the welcome page only; the connections themselves are not built yet ("Coming soon").
+
+const cloudServices = [
+  {
+    name: 'Google Drive',
+    logo: googleDriveLogo,
+    text: 'Back up your products, staff and sales to your Google Drive, and restore them on any device.',
+  },
+  {
+    name: 'Dropbox',
+    logo: dropboxLogo,
+    text: 'Keep a copy of your shop in your Dropbox, so nothing is lost if a device breaks.',
+  },
+]
+
+// ---------- Reviews ----------
+// Dummy reviews for now; to be replaced with real user feedback.
+
+type ReviewerType = 'Admin' | 'Staff' | 'Customer'
+
+// stars: the reviewer's rating, 1-5.
+const reviews: { quote: string; name: string; role: string; type: ReviewerType; stars: number }[] = [
+  {
+    quote:
+      'LocalPOS replaced the paper notebook at our café. Checkout is quick and I finally know which drinks sell best.',
+    name: 'Aisha Rahman',
+    role: 'Owner, Corner Brew Café',
+    type: 'Admin',
+    stars: 5,
+  },
+  {
+    quote:
+      'I take orders at the table on my phone and they go straight to the counter. No more running back and forth with slips.',
+    name: 'Daniel Tan',
+    role: 'Waiter, Corner Brew Café',
+    type: 'Staff',
+    stars: 4,
+  },
+  {
+    quote:
+      'I ordered my lunch from the menu on my own phone and picked it up without waiting in line. So easy.',
+    name: 'Maria Lopez',
+    role: 'Regular customer',
+    type: 'Customer',
+    stars: 5,
+  },
+  {
+    quote:
+      'The sales reports at the end of the day save me an hour of counting, and adding staff accounts took a minute.',
+    name: 'Kenji Watanabe',
+    role: 'Owner, Ramen Kenji',
+    type: 'Admin',
+    stars: 4,
+  },
+  {
+    quote:
+      'Scanning barcodes with the phone camera makes checkout fast, even on busy weekends. I learned it in one shift.',
+    name: 'Priya Nair',
+    role: 'Cashier, Tan Hardware',
+    type: 'Staff',
+    stars: 5,
+  },
+  {
+    quote:
+      'I can see the products and prices before I order, and my order was ready when I arrived. Great experience.',
+    name: 'Lucas Martin',
+    role: 'Customer, Petal & Stem Florist',
+    type: 'Customer',
+    stars: 4,
+  },
+]
+
+// Overall rating: the sum of every review's stars divided by the number of reviews,
+// rounded to one decimal (e.g. 27 / 6 = 4.5).
+const reviewCount = reviews.length
+const averageStars = Math.round((reviews.reduce((sum, r) => sum + r.stars, 0) / reviewCount) * 10) / 10
+
+const reviewIndex = ref(0)
+// +1 when moving forward, -1 when moving back: picks the slide direction of the transition.
+const reviewDirection = ref(1)
+
+function showReview(index: number) {
+  if (index === reviewIndex.value) return
+  reviewDirection.value = index > reviewIndex.value ? 1 : -1
+  reviewIndex.value = index
+}
+
+function nextReview() {
+  reviewDirection.value = 1
+  reviewIndex.value = (reviewIndex.value + 1) % reviews.length
+}
+
+function prevReview() {
+  reviewDirection.value = -1
+  reviewIndex.value = (reviewIndex.value - 1 + reviews.length) % reviews.length
+}
+
+// Advance on its own every few seconds, paused while the pointer or focus is on the slideshow.
+const REVIEW_INTERVAL_MS = 6000
+const reviewsPaused = ref(false)
+let reviewTimer: ReturnType<typeof setInterval> | undefined
+
+onMounted(() => {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  reviewTimer = setInterval(() => {
+    if (!reviewsPaused.value && document.visibilityState === 'visible') nextReview()
+  }, REVIEW_INTERVAL_MS)
+})
+
+onBeforeUnmount(() => clearInterval(reviewTimer))
+
+// Swipe left/right on touch screens.
+let touchStartX = 0
+function onReviewTouchStart(e: TouchEvent) {
+  touchStartX = e.touches[0]?.clientX ?? 0
+}
+function onReviewTouchEnd(e: TouchEvent) {
+  const dx = (e.changedTouches[0]?.clientX ?? 0) - touchStartX
+  if (Math.abs(dx) < 40) return
+  if (dx < 0) nextReview()
+  else prevReview()
 }
 
 // ---------- Feedback ----------
@@ -435,6 +572,127 @@ function sendAnotherFeedback() {
           Create an account
         </RouterLink>
         <RouterLink :to="{ name: 'instructions' }" class="btn btn-link">Read the instructions</RouterLink>
+      </div>
+
+      <ScrollHint direction="down" label="Scroll down to connect cloud storage" @click="scrollToCloud" />
+    </section>
+
+    <!-- Cloud services -->
+    <section ref="cloudSection" class="screen cloud-section" aria-labelledby="cloud-title">
+      <ScrollHint direction="up" label="Back to top" @click="scrollToTop" />
+
+      <header class="section-header">
+        <h2 id="cloud-title">Connect your cloud</h2>
+        <p class="cloud-intro">
+          Link LocalPOS to the cloud storage you already use and keep your shop backed up.
+        </p>
+      </header>
+
+      <ul class="cloud-grid">
+        <li v-for="service in cloudServices" :key="service.name" class="card cloud-card">
+          <img
+            :src="service.logo"
+            :alt="`${service.name} logo`"
+            class="cloud-logo"
+            width="64"
+            height="64"
+          />
+          <h3>{{ service.name }}</h3>
+          <p>{{ service.text }}</p>
+          <span class="cloud-badge">Coming soon</span>
+        </li>
+      </ul>
+
+      <ScrollHint direction="down" label="Scroll down to read reviews" @click="scrollToReviews" />
+    </section>
+
+    <!-- Reviews -->
+    <section ref="reviewsSection" class="screen reviews-section" aria-labelledby="reviews-title">
+      <ScrollHint direction="up" label="Back to top" @click="scrollToTop" />
+
+      <header class="section-header">
+        <h2 id="reviews-title">What LocalPOS users say</h2>
+        <p class="reviews-intro">
+          Feedback from people using LocalPOS: owners running their shops, staff taking orders,
+          and customers ordering products.
+        </p>
+      </header>
+
+      <div class="review-summary">
+        <span class="review-average">{{ averageStars.toFixed(1) }}</span>
+        <StarRating :value="averageStars" :size="28" />
+        <span class="review-count">
+          {{ reviewCount }} {{ reviewCount === 1 ? 'user' : 'users' }} reviewed
+        </span>
+      </div>
+
+      <div
+        class="reviews"
+        role="region"
+        aria-roledescription="carousel"
+        aria-label="User reviews"
+        tabindex="0"
+        @mouseenter="reviewsPaused = true"
+        @mouseleave="reviewsPaused = false"
+        @focusin="reviewsPaused = true"
+        @focusout="reviewsPaused = false"
+        @keydown.left.prevent="prevReview"
+        @keydown.right.prevent="nextReview"
+        @touchstart.passive="onReviewTouchStart"
+        @touchend="onReviewTouchEnd"
+      >
+        <div class="review-stage" aria-live="polite">
+          <Transition :name="reviewDirection > 0 ? 'review-next' : 'review-prev'">
+            <figure
+              :key="reviewIndex"
+              class="card review-card"
+              aria-roledescription="slide"
+              :aria-label="`${reviewIndex + 1} of ${reviews.length}`"
+            >
+              <div class="review-meta">
+                <span
+                  class="review-type"
+                  :class="`review-type-${reviews[reviewIndex]!.type.toLowerCase()}`"
+                >
+                  {{ reviews[reviewIndex]!.type }}
+                </span>
+                <StarRating :value="reviews[reviewIndex]!.stars" :size="18" />
+              </div>
+              <blockquote>
+                <p>&ldquo;{{ reviews[reviewIndex]!.quote }}&rdquo;</p>
+              </blockquote>
+              <figcaption>
+                <strong>{{ reviews[reviewIndex]!.name }}</strong>
+                <span>{{ reviews[reviewIndex]!.role }}</span>
+              </figcaption>
+            </figure>
+          </Transition>
+        </div>
+
+        <div class="review-controls">
+          <button type="button" class="review-arrow" aria-label="Previous review" @click="prevReview">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path d="M15 5l-7 7 7 7" />
+            </svg>
+          </button>
+          <div class="review-dots">
+            <button
+              v-for="(review, index) in reviews"
+              :key="review.name"
+              type="button"
+              class="review-dot"
+              :class="{ 'is-active': index === reviewIndex }"
+              :aria-label="`Show review ${index + 1}`"
+              :aria-current="index === reviewIndex ? 'true' : undefined"
+              @click="showReview(index)"
+            />
+          </div>
+          <button type="button" class="review-arrow" aria-label="Next review" @click="nextReview">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
       </div>
 
       <ScrollHint direction="down" label="Scroll down to send feedback" @click="scrollToFeedback" />
@@ -713,6 +971,8 @@ h3 {
 
 /* Wide enough for the whole sentence on one line; it still wraps on narrow screens. */
 .screen .section-header .demo-intro,
+.screen .section-header .cloud-intro,
+.screen .section-header .reviews-intro,
 .screen .section-header .feedback-intro {
   max-width: 720px;
 }
@@ -1053,6 +1313,251 @@ h3 {
   margin-top: 24px;
 }
 
+/* ---------- Cloud services ---------- */
+
+.cloud-grid {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 32px;
+}
+
+.cloud-card {
+  position: relative;
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.cloud-logo {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  margin-bottom: 6px;
+}
+
+.cloud-card h3 {
+  font-size: 1.35rem;
+}
+
+.cloud-card p {
+  flex: 1;
+  color: var(--color-muted);
+}
+
+.cloud-badge {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgb(47 111 237 / 0.1);
+  color: var(--color-primary);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* ---------- Reviews ---------- */
+
+.review-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  margin-bottom: 20px;
+}
+
+.review-average {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.review-count {
+  color: var(--color-muted);
+}
+
+.reviews {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  border-radius: 16px;
+}
+
+.reviews:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 8px;
+}
+
+/* Slides stack in one grid cell, so the outgoing and incoming slide overlap while they animate. */
+.review-stage {
+  display: grid;
+  overflow: hidden;
+  padding: 4px;
+}
+
+.review-card {
+  grid-area: 1 / 1;
+  max-width: none;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 36px;
+  text-align: center;
+}
+
+/* User type and stars share one row to keep the card short. */
+.review-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.review-type {
+  padding: 2px 12px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.review-type-admin {
+  background: rgb(47 111 237 / 0.12);
+  color: var(--color-primary);
+}
+
+.review-type-staff {
+  background: rgb(22 163 74 / 0.12);
+  color: rgb(21 128 61);
+}
+
+.review-type-customer {
+  background: rgb(234 88 12 / 0.12);
+  color: rgb(194 65 12);
+}
+
+.review-card blockquote {
+  margin: 0;
+  font-size: 1.1rem;
+  line-height: 1.5;
+}
+
+.review-card figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.review-card figcaption span {
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.review-next-enter-active,
+.review-next-leave-active,
+.review-prev-enter-active,
+.review-prev-leave-active {
+  transition:
+    transform 0.4s ease,
+    opacity 0.4s ease;
+}
+
+.review-next-enter-from,
+.review-prev-leave-to {
+  transform: translateX(40px);
+  opacity: 0;
+}
+
+.review-next-leave-to,
+.review-prev-enter-from {
+  transform: translateX(-40px);
+  opacity: 0;
+}
+
+.review-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  margin-top: 16px;
+}
+
+.review-arrow {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--color-border, rgb(0 0 0 / 0.12));
+  border-radius: 50%;
+  background: var(--color-surface, #fff);
+  color: var(--color-text, inherit);
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    border-color 0.2s;
+}
+
+.review-arrow:hover {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+}
+
+.review-arrow svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.review-dots {
+  display: flex;
+  gap: 10px;
+}
+
+.review-dot {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: var(--color-muted);
+  opacity: 0.35;
+  cursor: pointer;
+  transition:
+    width 0.3s,
+    opacity 0.3s,
+    background 0.3s;
+}
+
+.review-dot.is-active {
+  width: 28px;
+  background: var(--color-primary);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .review-next-enter-active,
+  .review-next-leave-active,
+  .review-prev-enter-active,
+  .review-prev-leave-active {
+    transition: none;
+  }
+}
+
 /* ---------- Feedback ---------- */
 
 .feedback-card {
@@ -1300,6 +1805,23 @@ form.feedback-card {
   .steps {
     gap: 36px;
     padding: 0 20px;
+  }
+
+  .cloud-grid {
+    gap: 24px;
+    padding: 0 20px;
+  }
+
+  .reviews {
+    padding: 0 20px;
+  }
+
+  .review-card {
+    padding: 28px 22px;
+  }
+
+  .review-card blockquote {
+    font-size: 1.05rem;
   }
 
   .feedback-card {
