@@ -339,10 +339,10 @@ function onReviewTouchEnd(e: TouchEvent) {
         without relying on a database.
       </p>
       <div class="hero-actions">
-        <RouterLink :to="{ name: 'admin-setup' }" class="btn btn-primary">
+        <RouterLink :to="{ name: 'login' }" class="btn btn-primary">Login</RouterLink>
+        <RouterLink :to="{ name: 'admin-setup' }" class="btn btn-outline">
           Create an account
         </RouterLink>
-        <a href="#nav-demo" class="btn btn-outline">Try the demo</a>
       </div>
 
       <ScrollHint direction="down" label="Scroll down to learn more" @click="scrollToFeatures" />
