@@ -22,6 +22,7 @@ const links = computed(() => {
         ]
       : []),
     { to: '/donate', label: 'Donate' },
+    { to: '/feedback', label: 'Feedback' },
     { to: '/about', label: 'About' },
   ]
 })

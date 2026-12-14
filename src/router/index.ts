@@ -98,6 +98,13 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      // Feedback form after login; the Welcome page has the same form for everyone else.
+      path: '/feedback',
+      name: 'feedback',
+      component: () => import('../views/FeedbackView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/about',
       name: 'about',
       component: () => import('../views/AboutView.vue'),
