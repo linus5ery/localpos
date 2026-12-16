@@ -496,7 +496,7 @@ function onReviewTouchEnd(e: TouchEvent) {
         </li>
       </ol>
       <div class="cta">
-        <RouterLink :to="{ name: 'admin-setup' }" class="btn btn-primary">
+        <RouterLink :to="{ name: 'admin-setup' }" class="btn btn-outline">
           Create an account
         </RouterLink>
         <RouterLink :to="{ name: 'instructions' }" class="btn btn-link">Read the instructions</RouterLink>

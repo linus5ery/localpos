@@ -36,8 +36,9 @@ const logoUrl = `${import.meta.env.BASE_URL}logo.svg`
     </span>
 
     <div v-if="guest" class="guest-actions">
-      <RouterLink :to="{ name: 'login' }" class="btn btn-outline nav-btn">Login</RouterLink>
-      <RouterLink :to="{ name: 'admin-setup' }" class="btn btn-primary nav-btn">
+      <!-- Same colours as the welcome page's hero: Login blue, Create an account white. -->
+      <RouterLink :to="{ name: 'login' }" class="btn btn-primary nav-btn">Login</RouterLink>
+      <RouterLink :to="{ name: 'admin-setup' }" class="btn btn-outline nav-btn">
         Create an account
       </RouterLink>
     </div>
