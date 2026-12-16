@@ -386,7 +386,7 @@ function onReviewTouchEnd(e: TouchEvent) {
 
     <!-- Navigation demo -->
     <section id="nav-demo" ref="demo" class="screen demo-section" aria-labelledby="demo-title">
-      <ScrollHint direction="up" label="Back to top" @click="scrollToTop" />
+      <ScrollHint direction="up" label="Back to features" @click="scrollToFeatures" />
 
       <header class="section-header">
         <h2 id="demo-title">Getting around</h2>
@@ -476,7 +476,7 @@ function onReviewTouchEnd(e: TouchEvent) {
 
     <!-- How it works -->
     <section ref="stepsSection" class="screen steps-section" aria-labelledby="steps-title">
-      <ScrollHint direction="up" label="Back to top" @click="scrollToTop" />
+      <ScrollHint direction="up" label="Back to demo" @click="scrollToDemo" />
 
       <header class="section-header">
         <h2 id="steps-title">Start in three steps</h2>
@@ -507,7 +507,7 @@ function onReviewTouchEnd(e: TouchEvent) {
 
     <!-- Cloud services -->
     <section ref="cloudSection" class="screen cloud-section" aria-labelledby="cloud-title">
-      <ScrollHint direction="up" label="Back to top" @click="scrollToTop" />
+      <ScrollHint direction="up" label="Back to steps" @click="scrollToSteps" />
 
       <header class="section-header">
         <h2 id="cloud-title">Connect your cloud</h2>
@@ -536,7 +536,7 @@ function onReviewTouchEnd(e: TouchEvent) {
 
     <!-- Reviews -->
     <section ref="reviewsSection" class="screen reviews-section" aria-labelledby="reviews-title">
-      <ScrollHint direction="up" label="Back to top" @click="scrollToTop" />
+      <ScrollHint direction="up" label="Back to cloud" @click="scrollToCloud" />
 
       <header class="section-header">
         <h2 id="reviews-title">What LocalPOS users say</h2>
@@ -632,7 +632,7 @@ function onReviewTouchEnd(e: TouchEvent) {
       class="screen feedback-section"
       aria-labelledby="feedback-title"
     >
-      <ScrollHint direction="up" label="Back to top" @click="scrollToTop" />
+      <ScrollHint direction="up" label="Back to reviews" @click="scrollToReviews" />
 
       <header class="section-header">
         <h2 id="feedback-title">Tell us what you think</h2>
@@ -720,7 +720,9 @@ h3 {
 
 /* Features, demo and steps: each exactly one screen below the navbar, like the hero.
    min-height (not height) so a short landscape phone grows the section instead of clipping.
-   The top and bottom padding leave room for the "Back to top" and "Scroll down" hints. */
+   The top and bottom padding leave room for the "Back to ..." and "Scroll down" hints.
+   "Back to ..." returns to the section above (the one whose "Scroll down" led here);
+   only the first section goes back to the top. */
 .screen {
   position: relative;
   min-height: calc(100vh - var(--navbar-height));
