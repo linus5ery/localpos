@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import AppNavbar from './components/AppNavbar.vue'
 import AppSidebar from './components/AppSidebar.vue'
+import UpdatePrompt from './components/UpdatePrompt.vue'
 import { endSession } from './services/auth'
 
 const route = useRoute()
@@ -45,6 +46,9 @@ function logout() {
       <RouterView />
     </main>
   </template>
+
+  <!-- Shown on every page when a new version has been deployed. -->
+  <UpdatePrompt />
 </template>
 
 <style scoped>

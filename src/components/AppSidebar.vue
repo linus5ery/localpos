@@ -7,6 +7,7 @@ defineProps<{ open: boolean }>()
 defineEmits<{ navigate: [] }>()
 
 const route = useRoute()
+const version = __APP_VERSION__
 
 // Setup is admin-only, so staff don't see it. Re-read the session on each page change.
 const links = computed(() => {
@@ -42,6 +43,7 @@ const links = computed(() => {
         {{ link.label }}
       </RouterLink>
     </nav>
+    <p class="version">v{{ version }}</p>
   </aside>
 </template>
 
@@ -69,6 +71,12 @@ nav {
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+.version {
+  margin: 16px 12px 0;
+  font-size: 0.8rem;
+  color: var(--color-muted);
 }
 
 .nav-link {
